@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { searchServiceCenters, filterCentersLocally } from './discoveryService.js';
+import {
+  searchServiceCenters,
+  filterCentersLocally,
+  listFavorites,
+  addFavorite,
+  removeFavorite,
+} from './discoveryService.js';
 
 test('searchServiceCenters builds query params and uses credentials', async (t) => {
   let requestedUrl = '';
@@ -51,4 +57,20 @@ test('filterCentersLocally filters by location, rating, availability, and servic
   assert.equal(filterCentersLocally(list, { location: 'austin', minRating: 4.5 }).length, 1);
   assert.equal(filterCentersLocally(list, { availableOnly: true }).length, 1);
   assert.equal(filterCentersLocally(list, { serviceType: 'Brake & Tire' }).length, 1);
+});
+
+test('favorites service lists, adds, and removes favorite centers with credentials', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    assert.equal(opts.credentials, 'include');
+    if (url === '/api/customer/favorites') {
+      return Response.json({ favoriteIds: ['c1'], centers: [{ _id: 'c1', name: 'Apex' }] });
+    }
+    if (opts.method === 'POST') return Response.json({ favoriteIds: ['c1', 'c2'] });
+    if (opts.method === 'DELETE') return Response.json({ favoriteIds: ['c1'] });
+    return Response.json({});
+  });
+
+  assert.equal((await listFavorites()).centers.length, 1);
+  assert.deepEqual((await addFavorite('c2')).favoriteIds, ['c1', 'c2']);
+  assert.deepEqual((await removeFavorite('c2')).favoriteIds, ['c1']);
 });

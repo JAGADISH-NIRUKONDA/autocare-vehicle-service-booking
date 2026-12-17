@@ -5,6 +5,9 @@ import ServiceCenterCard from '../components/ServiceCenterCard.jsx';
 import {
   SERVICE_TYPE_OPTIONS,
   searchServiceCenters,
+  listFavorites,
+  addFavorite,
+  removeFavorite,
 } from '../services/discoveryService.js';
 
 const INITIAL_FILTERS = {
@@ -19,6 +22,8 @@ export default function FindServicesPage({ onSelectCenter }) {
   const prefersReduced = useReducedMotion();
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [centers, setCenters] = useState([]);
+  const [favoriteIds, setFavoriteIds] = useState([]);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -26,8 +31,12 @@ export default function FindServicesPage({ onSelectCenter }) {
     setLoading(true);
     setError('');
     try {
-      const results = await searchServiceCenters(activeFilters);
+      const [results, favData] = await Promise.all([
+        searchServiceCenters(activeFilters),
+        listFavorites().catch(() => ({ favoriteIds: [] })),
+      ]);
       setCenters(results);
+      setFavoriteIds(favData.favoriteIds || []);
     } catch (err) {
       setError(err.message || 'Unable to load service centers.');
     } finally {
@@ -47,8 +56,23 @@ export default function FindServicesPage({ onSelectCenter }) {
 
   const handleReset = () => {
     setFilters(INITIAL_FILTERS);
+    setFavoritesOnly(false);
     loadCenters(INITIAL_FILTERS);
   };
+
+  const handleToggleFavorite = async (center) => {
+    const isFav = favoriteIds.includes(center._id);
+    try {
+      const res = isFav ? await removeFavorite(center._id) : await addFavorite(center._id);
+      setFavoriteIds(res.favoriteIds || []);
+    } catch {
+      // ignore transient toggle errors
+    }
+  };
+
+  const visibleCenters = favoritesOnly
+    ? centers.filter((c) => favoriteIds.includes(c._id))
+    : centers;
 
   return (
     <motion.section
@@ -126,15 +150,26 @@ export default function FindServicesPage({ onSelectCenter }) {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <label className="inline-flex items-center gap-2 text-sm text-[#10233F] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={filters.availableOnly}
-              onChange={(e) => setFilters((p) => ({ ...p, availableOnly: e.target.checked }))}
-              className="h-4 w-4 rounded border-slate-300 text-[#1769D2] focus:ring-[#1769D2]"
-            />
-            Show centers with available slots only
-          </label>
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="inline-flex items-center gap-2 text-sm text-[#10233F] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={filters.availableOnly}
+                onChange={(e) => setFilters((p) => ({ ...p, availableOnly: e.target.checked }))}
+                className="h-4 w-4 rounded border-slate-300 text-[#1769D2] focus:ring-[#1769D2]"
+              />
+              Available slots only
+            </label>
+            <label className="inline-flex items-center gap-2 text-sm text-[#10233F] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={favoritesOnly}
+                onChange={(e) => setFavoritesOnly(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+              />
+              Saved favorites only ({favoriteIds.length})
+            </label>
+          </div>
 
           <div className="flex items-center gap-2">
             <button
@@ -190,7 +225,7 @@ export default function FindServicesPage({ onSelectCenter }) {
       )}
 
       {/* Empty */}
-      {!loading && !error && centers.length === 0 && (
+      {!loading && !error && visibleCenters.length === 0 && (
         <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-3">
           <div className="mx-auto h-14 w-14 rounded-2xl bg-blue-50 flex items-center justify-center text-[#1769D2]">
             <Building2 className="h-7 w-7" aria-hidden="true" />
@@ -210,13 +245,15 @@ export default function FindServicesPage({ onSelectCenter }) {
       )}
 
       {/* Results */}
-      {!loading && !error && centers.length > 0 && (
+      {!loading && !error && visibleCenters.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {centers.map((center, index) => (
+          {visibleCenters.map((center, index) => (
             <ServiceCenterCard
               key={center._id}
               center={center}
               index={index}
+              isFavorite={favoriteIds.includes(center._id)}
+              onToggleFavorite={handleToggleFavorite}
               onSelect={onSelectCenter}
             />
           ))}

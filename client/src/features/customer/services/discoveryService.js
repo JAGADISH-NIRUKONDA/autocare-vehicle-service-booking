@@ -24,6 +24,22 @@ export async function searchServiceCenters(filters = {}) {
   return data.centers || [];
 }
 
+export async function listFavorites() {
+  return apiRequest('/api/customer/favorites');
+}
+
+export async function addFavorite(centerId) {
+  return apiRequest(`/api/customer/favorites/${encodeURIComponent(centerId)}`, {
+    method: 'POST',
+  });
+}
+
+export async function removeFavorite(centerId) {
+  return apiRequest(`/api/customer/favorites/${encodeURIComponent(centerId)}`, {
+    method: 'DELETE',
+  });
+}
+
 export function filterCentersLocally(centers, filters = {}) {
   const q = String(filters.q || '').trim().toLowerCase();
   const loc = String(filters.location || '').trim().toLowerCase();
