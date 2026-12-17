@@ -5,11 +5,16 @@ import FindServicesPage from './pages/FindServicesPage.jsx';
 import ServiceDetailsPage from './pages/ServiceDetailsPage.jsx';
 import BookAppointmentPage from './pages/BookAppointmentPage.jsx';
 import MyBookingsPage from './pages/MyBookingsPage.jsx';
+import TrackServicePage from './pages/TrackServicePage.jsx';
 
 const parseLocation = (pathname) => {
   const detailMatch = pathname.match(/^\/customer\/services\/([^/]+)\/?$/);
   if (detailMatch) {
     return { key: 'service-detail', serviceId: decodeURIComponent(detailMatch[1]) };
+  }
+  const trackMatch = pathname.match(/^\/customer\/track\/([^/]+)\/?$/);
+  if (trackMatch) {
+    return { key: 'track', bookingId: decodeURIComponent(trackMatch[1]) };
   }
   if (pathname.startsWith('/customer/services')) return { key: 'services', serviceId: '' };
   if (pathname.startsWith('/customer/book')) return { key: 'book', serviceId: '' };
@@ -26,7 +31,12 @@ export default function CustomerPortal() {
   );
 
   const navigate = (key, href, extra = {}) => {
-    setRoute({ key, serviceId: extra.serviceId || '', bookingDraft: extra.bookingDraft || null });
+    setRoute({
+      key,
+      serviceId: extra.serviceId || '',
+      bookingId: extra.bookingId || extra.selectedBooking?._id || '',
+      bookingDraft: extra.bookingDraft || null,
+    });
     if (typeof window !== 'undefined' && href && window.location.pathname !== href) {
       window.history.pushState({}, '', href);
     }
@@ -83,6 +93,17 @@ export default function CustomerPortal() {
               selectedBooking: booking,
             })
           }
+        />
+      </CustomerLayout>
+    );
+  }
+
+  if (route.key === 'track') {
+    return (
+      <CustomerLayout activeKey="track" onNavigate={navigate}>
+        <TrackServicePage
+          initialBookingId={route.bookingId}
+          onBookNew={() => navigate('book', '/customer/book')}
         />
       </CustomerLayout>
     );
