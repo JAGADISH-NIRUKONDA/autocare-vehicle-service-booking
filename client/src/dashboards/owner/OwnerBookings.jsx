@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CalendarCheck, Search, Eye, X } from 'lucide-react';
 
-const STATUS_FILTERS = ['All', 'Pending', 'In Progress', 'Completed', 'Cancelled'];
+const STATUS_FILTERS = ['All', 'Pending', 'Accepted', 'Completed', 'Rejected'];
 
 const INITIAL_BOOKINGS = [
   {
@@ -10,7 +10,7 @@ const INITIAL_BOOKINGS = [
     phone: '+91 98765 43210',
     vehicle: 'Hyundai Creta (KA-01-MJ-4412)',
     service: 'Full Interior & Exterior Wash',
-    date: '17 Dec 2026',
+    date: '2026-12-17',
     timeSlot: '10:00 AM - 11:00 AM',
     amount: 999,
     status: 'Completed',
@@ -22,10 +22,10 @@ const INITIAL_BOOKINGS = [
     phone: '+91 98112 34567',
     vehicle: 'Honda City (KA-05-NB-8821)',
     service: 'Periodic Maintenance',
-    date: '17 Dec 2026',
+    date: '2026-12-17',
     timeSlot: '11:30 AM - 01:00 PM',
     amount: 4499,
-    status: 'In Progress',
+    status: 'Accepted',
     notes: 'Synthetic oil replacement.',
   },
   {
@@ -34,7 +34,7 @@ const INITIAL_BOOKINGS = [
     phone: '+91 99001 22334',
     vehicle: 'Tata Nexon (KA-03-HK-1904)',
     service: 'AC Service & Filter Clean',
-    date: '18 Dec 2026',
+    date: '2026-12-18',
     timeSlot: '02:00 PM - 03:00 PM',
     amount: 1499,
     status: 'Pending',
@@ -46,7 +46,7 @@ const INITIAL_BOOKINGS = [
     phone: '+91 97410 55678',
     vehicle: 'Maruti Swift (KA-02-AB-7730)',
     service: 'Wheel Alignment & Balancing',
-    date: '18 Dec 2026',
+    date: '2026-12-18',
     timeSlot: '04:00 PM - 05:00 PM',
     amount: 850,
     status: 'Pending',
@@ -58,37 +58,34 @@ const INITIAL_BOOKINGS = [
     phone: '+91 98220 11223',
     vehicle: 'Kia Seltos (KA-04-CD-3319)',
     service: 'Ceramic Paint Protection',
-    date: '16 Dec 2026',
+    date: '2026-12-16',
     timeSlot: '09:30 AM - 01:30 PM',
     amount: 8999,
-    status: 'Cancelled',
-    notes: 'Rescheduled by customer.',
+    status: 'Rejected',
+    notes: 'Slot unavailable.',
   },
 ];
 
 const STATUS_STYLES = {
   Completed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  'In Progress': 'bg-[#F0F6FF] text-[#1769D2] border-[#1769D2]/25',
+  Accepted: 'bg-[#F0F6FF] text-[#1769D2] border-[#1769D2]/25',
   Pending: 'bg-amber-50 text-amber-700 border-amber-200',
-  Cancelled: 'bg-red-50 text-red-700 border-red-200',
+  Rejected: 'bg-red-50 text-red-700 border-red-200',
 };
 
 export default function OwnerBookings() {
   const [bookings] = useState(INITIAL_BOOKINGS);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [dateFilter, setDateFilter] = useState('');
   const [selectedBooking, setSelectedBooking] = useState(null);
 
   const filtered = bookings.filter((b) => {
     const matchesStatus = statusFilter === 'All' || b.status === statusFilter;
+    const matchesDate = !dateFilter || b.date === dateFilter;
     const q = search.trim().toLowerCase();
-    const matchesSearch =
-      !q ||
-      b.customer.toLowerCase().includes(q) ||
-      b.vehicle.toLowerCase().includes(q) ||
-      b.service.toLowerCase().includes(q) ||
-      b.id.toLowerCase().includes(q);
-    return matchesStatus && matchesSearch;
+    const matchesSearch = !q || b.customer.toLowerCase().includes(q);
+    return matchesStatus && matchesDate && matchesSearch;
   });
 
   return (
@@ -106,17 +103,44 @@ export default function OwnerBookings() {
         </div>
       </div>
 
-      {/* Search & Status Filters */}
-      <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-[#1769D2]/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by customer, vehicle, service, or ID..."
-            className="w-full rounded-xl border border-[#1769D2]/20 bg-white pl-10 pr-3.5 py-2 text-sm text-[#10233F] focus:outline-none focus:border-[#1769D2] focus:ring-2 focus:ring-[#1769D2]/15"
-          />
+      {/* Search, Date & Status Filters */}
+      <div className="space-y-3">
+        <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+          <div className="flex flex-col sm:flex-row gap-3 flex-1">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 text-[#1769D2]/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by customer name..."
+                className="w-full rounded-xl border border-[#1769D2]/20 bg-white pl-10 pr-3.5 py-2 text-sm text-[#10233F] focus:outline-none focus:border-[#1769D2] focus:ring-2 focus:ring-[#1769D2]/15"
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <input
+                type="date"
+                value={dateFilter}
+                onChange={(e) => setDateFilter(e.target.value)}
+                className="rounded-xl border border-[#1769D2]/20 bg-white px-3.5 py-2 text-sm text-[#10233F] focus:outline-none focus:border-[#1769D2]"
+                aria-label="Filter by date"
+              />
+              {dateFilter && (
+                <button
+                  type="button"
+                  onClick={() => setDateFilter('')}
+                  className="text-xs font-medium text-[#1769D2] hover:underline"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+
+          <span className="text-xs font-medium text-[#10233F]/70">
+            {filtered.length} {filtered.length === 1 ? 'booking' : 'bookings'} found
+          </span>
         </div>
 
         <div className="flex flex-wrap gap-2">
