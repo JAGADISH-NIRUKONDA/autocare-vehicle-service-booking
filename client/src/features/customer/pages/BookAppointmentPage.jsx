@@ -16,6 +16,7 @@ import { listVehicles } from '../services/vehicleService.js';
 import { searchServiceCenters } from '../services/discoveryService.js';
 import { getServiceDetail, formatDuration, formatPrice } from '../services/serviceDetailService.js';
 import { createBooking } from '../services/bookingService.js';
+import { listActiveOffers, validatePromoCode } from '../services/offerService.js';
 import {
   BOOKING_STEPS,
   DEFAULT_TIME_SLOTS,
@@ -36,6 +37,11 @@ export default function BookAppointmentPage({ initialDraft, onGoToVehicles, onSu
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [submittedConfirmation, setSubmittedConfirmation] = useState(null);
+  const [offers, setOffers] = useState([]);
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState(null);
+  const [promoError, setPromoError] = useState('');
+  const [applyingPromo, setApplyingPromo] = useState(false);
 
   const [draft, setDraft] = useState(() => ({
     vehicleId: '',
@@ -52,12 +58,14 @@ export default function BookAppointmentPage({ initialDraft, onGoToVehicles, onSu
     setLoadingInit(true);
     setLoadError('');
     try {
-      const [vehicleList, centerList] = await Promise.all([
+      const [vehicleList, centerList, offerList] = await Promise.all([
         listVehicles(),
         searchServiceCenters({ availableOnly: true }),
+        listActiveOffers().catch(() => []),
       ]);
       setVehicles(vehicleList);
       setCenters(centerList);
+      setOffers(offerList);
       if (vehicleList.length === 1) {
         setDraft((prev) => ({ ...prev, vehicleId: prev.vehicleId || vehicleList[0]._id }));
       }
@@ -127,6 +135,25 @@ export default function BookAppointmentPage({ initialDraft, onGoToVehicles, onSu
     setErrors({});
     setSubmitError('');
     setStep((prev) => Math.max(prev - 1, 0));
+  };
+
+  const handleApplyPromo = async (codeOverride) => {
+    const code = String(codeOverride ?? promoInput).trim().toUpperCase();
+    if (!code) return;
+    setApplyingPromo(true);
+    setPromoError('');
+    try {
+      const res = await validatePromoCode(code, draft.priceEstimate);
+      setAppliedPromo(res);
+      setPromoInput(res.promoCode);
+      setDraft((prev) => ({ ...prev, promoCode: res.promoCode }));
+    } catch (err) {
+      setAppliedPromo(null);
+      setDraft((prev) => ({ ...prev, promoCode: '' }));
+      setPromoError(err.message || 'Invalid promo code.');
+    } finally {
+      setApplyingPromo(false);
+    }
   };
 
   const handleConfirm = async () => {
@@ -492,6 +519,18 @@ export default function BookAppointmentPage({ initialDraft, onGoToVehicles, onSu
                         {draft.serviceName || 'Selected Service'} — {formatPrice(draft.priceEstimate)}
                       </dd>
                     </div>
+                    {appliedPromo && (
+                      <div className="py-3 flex justify-between gap-4 text-emerald-700">
+                        <dt>Promo Discount ({appliedPromo.promoCode})</dt>
+                        <dd className="font-semibold">-{formatPrice(appliedPromo.discountAmount)}</dd>
+                      </div>
+                    )}
+                    <div className="py-3 flex justify-between gap-4">
+                      <dt className="text-slate-500 font-semibold">Estimated Total</dt>
+                      <dd className="font-bold text-[#1769D2] text-right">
+                        {formatPrice(appliedPromo ? appliedPromo.finalAmount : draft.priceEstimate)}
+                      </dd>
+                    </div>
                     <div className="py-3 flex justify-between gap-4">
                       <dt className="text-slate-500">Date &amp; Time</dt>
                       <dd className="font-semibold text-[#10233F] text-right">
@@ -505,6 +544,53 @@ export default function BookAppointmentPage({ initialDraft, onGoToVehicles, onSu
                       </div>
                     )}
                   </dl>
+
+                  {/* Promo Code Box */}
+                  <div className="rounded-xl border border-slate-200 bg-[#F4F8FD] p-4 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label htmlFor="bk-promo" className="text-xs font-semibold text-[#10233F]">
+                        Have a Promo Code?
+                      </label>
+                      {offers.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {offers.slice(0, 3).map((offer) => (
+                            <button
+                              key={offer._id}
+                              type="button"
+                              onClick={() => handleApplyPromo(offer.promoCode)}
+                              className="rounded-full bg-white border border-blue-200 px-2.5 py-0.5 text-[11px] font-semibold text-[#1769D2] hover:bg-blue-50"
+                            >
+                              {offer.promoCode} ({offer.discountType === 'percentage' ? `${offer.discountValue}%` : `$${offer.discountValue}`} off)
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex gap-2">
+                      <input
+                        id="bk-promo"
+                        type="text"
+                        value={promoInput}
+                        onChange={(e) => setPromoInput(e.target.value)}
+                        placeholder="Enter promo code (e.g. RAIN20)"
+                        className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm uppercase"
+                      />
+                      <button
+                        type="button"
+                        disabled={applyingPromo}
+                        onClick={() => handleApplyPromo()}
+                        className="rounded-lg bg-[#10233F] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1769D2] disabled:opacity-60"
+                      >
+                        {applyingPromo ? 'Checking...' : 'Apply'}
+                      </button>
+                    </div>
+                    {promoError && <p className="text-xs text-rose-600">{promoError}</p>}
+                    {appliedPromo && (
+                      <p className="text-xs text-emerald-700 font-medium">
+                        Applied {appliedPromo.promoCode}: saving {formatPrice(appliedPromo.discountAmount)}!
+                      </p>
+                    )}
+                  </div>
                 </div>
               )}
             </motion.div>

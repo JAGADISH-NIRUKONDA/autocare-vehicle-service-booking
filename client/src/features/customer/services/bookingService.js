@@ -22,6 +22,7 @@ export async function createBooking(draft) {
       packageId: draft.packageId || 'standard',
       serviceName: draft.serviceName,
       priceEstimate: draft.priceEstimate,
+      promoCode: draft.promoCode || '',
       scheduledDate: draft.scheduledDate,
       timeSlot: draft.timeSlot,
       notes: draft.notes || '',
