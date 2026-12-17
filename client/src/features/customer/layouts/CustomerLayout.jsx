@@ -8,6 +8,7 @@ import {
   Activity,
   CreditCard,
   UserCog,
+  LifeBuoy,
   Menu,
   X,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ const NAV_ITEMS = [
   { key: 'bookings', label: 'My Bookings', href: '/customer/bookings', icon: ClipboardList },
   { key: 'track', label: 'Track Service', href: '/customer/track', icon: Activity },
   { key: 'payments', label: 'Payments & Reviews', href: '/customer/payments', icon: CreditCard },
+  { key: 'support', label: 'Help & Support', href: '/customer/support', icon: LifeBuoy },
   { key: 'profile', label: 'Profile & Settings', href: '/customer/profile', icon: UserCog },
 ];
 

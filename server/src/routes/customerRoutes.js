@@ -22,6 +22,13 @@ import {
   listNotifications,
 } from '../controllers/customerReviewController.js';
 import { listActiveOffers, validatePromoCode } from '../controllers/customerOfferController.js';
+import {
+  listMyTickets,
+  createMyTicket,
+  replyToMyTicket,
+  listMyComplaints,
+  createMyComplaint,
+} from '../controllers/customerSupportController.js';
 
 const router = express.Router();
 
@@ -52,5 +59,11 @@ router.get('/notifications', listNotifications);
 
 router.get('/offers', listActiveOffers);
 router.post('/offers/validate', validatePromoCode);
+
+router.get('/support-tickets', listMyTickets);
+router.post('/support-tickets', createMyTicket);
+router.post('/support-tickets/:id/messages', replyToMyTicket);
+router.get('/complaints', listMyComplaints);
+router.post('/complaints', createMyComplaint);
 
 export default router;
