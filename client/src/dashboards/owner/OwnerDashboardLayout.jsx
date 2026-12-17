@@ -11,6 +11,7 @@ import {
   X,
   Car,
 } from 'lucide-react';
+import OwnerOnboardingForm from './OwnerOnboardingForm';
 
 const NAV_ITEMS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -126,17 +127,21 @@ export default function OwnerDashboardLayout() {
         {/* Main Content Area */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
           <div className="max-w-6xl mx-auto">
-            <div className="bg-white rounded-xl border border-[#1769D2]/15 p-6 shadow-xs">
-              <div className="flex items-center gap-3 mb-2">
-                <currentItem.icon className="w-5 h-5 text-[#1769D2]" />
-                <h2 className="text-base sm:text-lg font-semibold text-[#10233F]">
-                  {currentItem.label}
-                </h2>
+            {activeNav === 'center-profile' ? (
+              <OwnerOnboardingForm onCancel={() => setActiveNav('overview')} />
+            ) : (
+              <div className="bg-white rounded-xl border border-[#1769D2]/15 p-6 shadow-xs">
+                <div className="flex items-center gap-3 mb-2">
+                  <currentItem.icon className="w-5 h-5 text-[#1769D2]" />
+                  <h2 className="text-base sm:text-lg font-semibold text-[#10233F]">
+                    {currentItem.label}
+                  </h2>
+                </div>
+                <p className="text-sm text-[#10233F]/70">
+                  Placeholder content area for {currentItem.label}.
+                </p>
               </div>
-              <p className="text-sm text-[#10233F]/70">
-                Placeholder content area for {currentItem.label}.
-              </p>
-            </div>
+            )}
           </div>
         </main>
       </div>
