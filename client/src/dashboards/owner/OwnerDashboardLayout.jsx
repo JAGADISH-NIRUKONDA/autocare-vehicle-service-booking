@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   LayoutDashboard,
   Building2,
@@ -10,6 +10,8 @@ import {
   Menu,
   X,
   Car,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import OwnerOnboardingForm from './OwnerOnboardingForm';
 
@@ -26,6 +28,13 @@ const NAV_ITEMS = [
 export default function OwnerDashboardLayout() {
   const [activeNav, setActiveNav] = useState('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isDark, setIsDark] = useState(
+    () => localStorage.getItem('autocare-owner-theme') === 'dark'
+  );
+
+  useEffect(() => {
+    localStorage.setItem('autocare-owner-theme', isDark ? 'dark' : 'light');
+  }, [isDark]);
 
   const currentItem =
     NAV_ITEMS.find((item) => item.id === activeNav) || NAV_ITEMS[0];
@@ -36,7 +45,13 @@ export default function OwnerDashboardLayout() {
   };
 
   return (
-    <div className="min-h-screen flex bg-[#F0F6FF] text-[#10233F]">
+    <div
+      className={`min-h-screen flex transition-colors duration-200 ${
+        isDark
+          ? 'bg-[#081221] text-slate-100'
+          : 'bg-[#F0F6FF] text-[#10233F]'
+      }`}
+    >
       {/* Mobile/Tablet backdrop */}
       {sidebarOpen && (
         <div
@@ -99,23 +114,56 @@ export default function OwnerDashboardLayout() {
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Header */}
-        <header className="h-16 bg-white border-b border-[#1769D2]/15 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
+        <header
+          className={`h-16 border-b px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20 transition-colors duration-200 ${
+            isDark
+              ? 'bg-[#0F1F38] border-white/10'
+              : 'bg-white border-[#1769D2]/15'
+          }`}
+        >
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-[#10233F] hover:bg-[#F0F6FF]"
+              className={`lg:hidden p-2 rounded-lg ${
+                isDark
+                  ? 'text-slate-200 hover:bg-white/10'
+                  : 'text-[#10233F] hover:bg-[#F0F6FF]'
+              }`}
               aria-label="Open navigation"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <h1 className="text-lg sm:text-xl font-semibold text-[#10233F] truncate">
+            <h1
+              className={`text-lg sm:text-xl font-semibold truncate ${
+                isDark ? 'text-white' : 'text-[#10233F]'
+              }`}
+            >
               {currentItem.label}
             </h1>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="hidden sm:inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#F0F6FF] text-[#1769D2] border border-[#1769D2]/20">
+            <button
+              type="button"
+              onClick={() => setIsDark((prev) => !prev)}
+              className={`p-2 rounded-xl border transition-colors ${
+                isDark
+                  ? 'border-white/15 bg-white/5 text-amber-300 hover:bg-white/10'
+                  : 'border-[#1769D2]/20 bg-[#F0F6FF] text-[#10233F] hover:bg-[#1769D2]/10'
+              }`}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={isDark ? 'Light mode' : 'Dark mode'}
+            >
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+            <span
+              className={`hidden sm:inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border ${
+                isDark
+                  ? 'bg-[#1769D2]/20 text-blue-300 border-[#1769D2]/40'
+                  : 'bg-[#F0F6FF] text-[#1769D2] border-[#1769D2]/20'
+              }`}
+            >
               Owner Dashboard
             </span>
             <div className="w-9 h-9 rounded-full bg-[#1769D2] text-white flex items-center justify-center text-sm font-semibold">
@@ -130,14 +178,24 @@ export default function OwnerDashboardLayout() {
             {activeNav === 'center-profile' ? (
               <OwnerOnboardingForm onCancel={() => setActiveNav('overview')} />
             ) : (
-              <div className="bg-white rounded-xl border border-[#1769D2]/15 p-6 shadow-xs">
+              <div
+                className={`rounded-xl border p-6 shadow-xs transition-colors duration-200 ${
+                  isDark
+                    ? 'bg-[#0F1F38] border-white/10 text-slate-100'
+                    : 'bg-white border-[#1769D2]/15 text-[#10233F]'
+                }`}
+              >
                 <div className="flex items-center gap-3 mb-2">
                   <currentItem.icon className="w-5 h-5 text-[#1769D2]" />
-                  <h2 className="text-base sm:text-lg font-semibold text-[#10233F]">
+                  <h2 className="text-base sm:text-lg font-semibold">
                     {currentItem.label}
                   </h2>
                 </div>
-                <p className="text-sm text-[#10233F]/70">
+                <p
+                  className={`text-sm ${
+                    isDark ? 'text-slate-300' : 'text-[#10233F]/70'
+                  }`}
+                >
                   Placeholder content area for {currentItem.label}.
                 </p>
               </div>
