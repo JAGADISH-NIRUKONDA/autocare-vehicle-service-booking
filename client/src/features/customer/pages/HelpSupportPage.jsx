@@ -108,14 +108,32 @@ export default function HelpSupportPage() {
             Help &amp; Support
           </h1>
         </div>
-        <button
-          type="button"
-          onClick={() => setComposerOpen((p) => !p)}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#1769D2] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1357b0]"
-        >
-          <Plus className="h-4 w-4" />
-          {tab === 'tickets' ? 'New Support Ticket' : 'Raise Complaint'}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setTab('tickets');
+              setTicketForm({
+                subject: 'Urgent Roadside / Breakdown Assistance',
+                category: 'Roadside Assist',
+                priority: 'urgent',
+                message: 'Vehicle requires urgent roadside or towing assistance at my current location.',
+              });
+              setComposerOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2.5 text-sm font-semibold text-white hover:bg-rose-700"
+          >
+            Urgent Breakdown Assist
+          </button>
+          <button
+            type="button"
+            onClick={() => setComposerOpen((p) => !p)}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#1769D2] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1357b0]"
+          >
+            <Plus className="h-4 w-4" />
+            {tab === 'tickets' ? 'New Support Ticket' : 'Raise Complaint'}
+          </button>
+        </div>
       </div>
 
       {feedback && (
@@ -182,6 +200,7 @@ export default function HelpSupportPage() {
               <option value="low">Low Priority</option>
               <option value="medium">Medium Priority</option>
               <option value="high">High Priority</option>
+              <option value="urgent">Urgent Priority</option>
             </select>
           </div>
           <textarea
