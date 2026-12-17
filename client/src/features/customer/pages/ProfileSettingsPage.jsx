@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { UserCog, CheckCircle2, AlertCircle, Lock, Plus, Trash2, Loader2 } from 'lucide-react';
+import { UserCog, CheckCircle2, AlertCircle, Lock, Plus, Trash2, Loader2, LogIn } from 'lucide-react';
 import { getCustomerProfile, updateCustomerProfile } from '../services/customerPortalService.js';
+import {
+  getActiveCustomerId,
+  setActiveCustomerId,
+  resetCustomerSession,
+} from '../services/customerSession.js';
 
 export default function ProfileSettingsPage() {
   const prefersReduced = useReducedMotion();
@@ -21,6 +26,7 @@ export default function ProfileSettingsPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [passwordNoteOpen, setPasswordNoteOpen] = useState(false);
+  const [sessionInput, setSessionInput] = useState(() => getActiveCustomerId());
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
@@ -117,6 +123,55 @@ export default function ProfileSettingsPage() {
               <AlertCircle className="h-4 w-4" /> {error}
             </div>
           )}
+
+          {/* Customer Account Session Switcher */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold text-[#10233F] inline-flex items-center gap-2">
+                <LogIn className="h-4 w-4 text-[#1769D2]" aria-hidden="true" />
+                Active Customer Account
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Switch customer ID or email when testing scoped bookings, vehicles, and notifications.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={sessionInput}
+                onChange={(e) => setSessionInput(e.target.value)}
+                aria-label="Customer session ID"
+                className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    setActiveCustomerId(sessionInput);
+                    loadProfile();
+                    setSuccess(`Switched active session to ${sessionInput.trim()}.`);
+                  } catch (err) {
+                    setError(err.message);
+                  }
+                }}
+                className="rounded-xl bg-[#10233F] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1769D2]"
+              >
+                Switch
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const def = resetCustomerSession();
+                  setSessionInput(def);
+                  loadProfile();
+                  setSuccess(`Reset session to ${def}.`);
+                }}
+                className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+              >
+                Reset
+              </button>
+            </div>
+          </div>
 
           {/* Personal Details */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
