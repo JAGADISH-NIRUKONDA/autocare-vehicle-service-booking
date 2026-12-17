@@ -11,7 +11,7 @@ import {
   deleteVehicle,
 } from '../services/vehicleService.js';
 
-export default function MyVehiclesPage() {
+export default function MyVehiclesPage({ onNavigate }) {
   const prefersReduced = useReducedMotion();
   const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -69,7 +69,7 @@ export default function MyVehiclesPage() {
   };
 
   return (
-    <CustomerLayout activeKey="vehicles">
+    <CustomerLayout activeKey="vehicles" onNavigate={onNavigate}>
       <motion.section
         initial={prefersReduced ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
