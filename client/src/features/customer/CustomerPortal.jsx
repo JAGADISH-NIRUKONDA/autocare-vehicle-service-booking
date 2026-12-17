@@ -2,34 +2,60 @@ import { useState } from 'react';
 import CustomerLayout from './layouts/CustomerLayout.jsx';
 import MyVehiclesPage from './pages/MyVehiclesPage.jsx';
 import FindServicesPage from './pages/FindServicesPage.jsx';
+import ServiceDetailsPage from './pages/ServiceDetailsPage.jsx';
 
-const resolveRouteFromPath = (pathname) => {
-  if (pathname.startsWith('/customer/services')) return 'services';
-  if (pathname.startsWith('/customer/book')) return 'book';
-  if (pathname.startsWith('/customer/bookings')) return 'bookings';
-  if (pathname.startsWith('/customer/track')) return 'track';
-  if (pathname.startsWith('/customer/payments')) return 'payments';
-  if (pathname.startsWith('/customer/profile')) return 'profile';
-  if (pathname.startsWith('/customer/vehicles')) return 'vehicles';
-  return 'vehicles';
+const parseLocation = (pathname) => {
+  const detailMatch = pathname.match(/^\/customer\/services\/([^/]+)\/?$/);
+  if (detailMatch) {
+    return { key: 'service-detail', serviceId: decodeURIComponent(detailMatch[1]) };
+  }
+  if (pathname.startsWith('/customer/services')) return { key: 'services', serviceId: '' };
+  if (pathname.startsWith('/customer/book')) return { key: 'book', serviceId: '' };
+  if (pathname.startsWith('/customer/bookings')) return { key: 'bookings', serviceId: '' };
+  if (pathname.startsWith('/customer/track')) return { key: 'track', serviceId: '' };
+  if (pathname.startsWith('/customer/payments')) return { key: 'payments', serviceId: '' };
+  if (pathname.startsWith('/customer/profile')) return { key: 'profile', serviceId: '' };
+  return { key: 'vehicles', serviceId: '' };
 };
 
 export default function CustomerPortal() {
-  const [activeKey, setActiveKey] = useState(() =>
-    resolveRouteFromPath(typeof window !== 'undefined' ? window.location.pathname : '/customer/vehicles')
+  const [route, setRoute] = useState(() =>
+    parseLocation(typeof window !== 'undefined' ? window.location.pathname : '/customer/vehicles')
   );
 
-  const navigate = (key, href) => {
-    setActiveKey(key);
+  const navigate = (key, href, extra = {}) => {
+    setRoute({ key, serviceId: extra.serviceId || '', bookingDraft: extra.bookingDraft || null });
     if (typeof window !== 'undefined' && href && window.location.pathname !== href) {
       window.history.pushState({}, '', href);
     }
   };
 
-  if (activeKey === 'services') {
+  if (route.key === 'services') {
     return (
       <CustomerLayout activeKey="services" onNavigate={navigate}>
-        <FindServicesPage onSelectCenter={(c) => navigate('services', `/customer/services/${c._id}`)} />
+        <FindServicesPage
+          onSelectCenter={(center) =>
+            navigate('service-detail', `/customer/services/${center._id}`, {
+              serviceId: center._id,
+            })
+          }
+        />
+      </CustomerLayout>
+    );
+  }
+
+  if (route.key === 'service-detail') {
+    return (
+      <CustomerLayout activeKey="services" onNavigate={navigate}>
+        <ServiceDetailsPage
+          serviceId={route.serviceId}
+          onBack={() => navigate('services', '/customer/services')}
+          onBookPackage={({ center, pkg }) =>
+            navigate('book', `/customer/book?centerId=${encodeURIComponent(center._id)}`, {
+              bookingDraft: { center, pkg },
+            })
+          }
+        />
       </CustomerLayout>
     );
   }
