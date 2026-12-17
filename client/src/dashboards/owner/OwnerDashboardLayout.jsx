@@ -13,6 +13,7 @@ import {
   Sun,
   Moon,
 } from 'lucide-react';
+import OwnerGlobalSearch from './OwnerGlobalSearch';
 import OwnerOnboardingForm from './OwnerOnboardingForm';
 
 const NAV_ITEMS = [
@@ -144,6 +145,14 @@ export default function OwnerDashboardLayout() {
           </div>
 
           <div className="flex items-center gap-3">
+            <OwnerGlobalSearch
+              isDark={isDark}
+              onSelect={(item) => {
+                if (item.type === 'Booking') setActiveNav('bookings');
+                else if (item.type === 'Service') setActiveNav('services');
+                else if (item.type === 'Mechanic') setActiveNav('mechanics');
+              }}
+            />
             <button
               type="button"
               onClick={() => setIsDark((prev) => !prev)}
