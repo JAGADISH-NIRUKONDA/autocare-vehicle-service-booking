@@ -1,7 +1,7 @@
 import { Car } from 'lucide-react';
 import MyJobs from './dashboards/mechanic/MyJobs';
 import OwnerDashboardLayout from './dashboards/owner/OwnerDashboardLayout';
-import MyVehiclesPage from './features/customer/pages/MyVehiclesPage';
+import CustomerPortal from './features/customer/CustomerPortal';
 
 function App() {
   const jobs = window.location.pathname.match(/^\/mechanic\/jobs(?:\/([^/]+))?\/?$/);
@@ -11,7 +11,7 @@ function App() {
   if (owner) return <OwnerDashboardLayout />;
 
   const customer = window.location.pathname.match(/^\/customer(?:\/.*)?$/);
-  if (customer) return <MyVehiclesPage />;
+  if (customer) return <CustomerPortal />;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col items-center justify-center p-6">

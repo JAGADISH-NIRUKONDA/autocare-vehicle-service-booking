@@ -1,3 +1,6 @@
+Here is the resolved, conflict-free code keeping the polished `feat/owner-onboarding-ui-polish` version:
+
+```jsx
 import { useState, useRef } from 'react';
 import {
   Building2,
@@ -441,3 +444,4 @@ export default function OwnerOnboardingForm({ onCancel }) {
     </div>
   );
 }
+```

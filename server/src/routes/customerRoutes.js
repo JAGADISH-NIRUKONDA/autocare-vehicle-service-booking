@@ -7,6 +7,20 @@ import {
   updateVehicle,
   deleteVehicle,
 } from '../controllers/customerVehicleController.js';
+import { searchServiceCenters } from '../controllers/customerDiscoveryController.js';
+import { getServiceDetail } from '../controllers/customerServiceDetailController.js';
+import {
+  listOwnBookings,
+  getBookingById,
+  cancelBooking,
+  rescheduleBooking,
+} from '../controllers/customerBookingController.js';
+import { listPayments, getReceipt } from '../controllers/customerPaymentController.js';
+import {
+  createReview,
+  listOwnReviews,
+  listNotifications,
+} from '../controllers/customerReviewController.js';
 
 const router = express.Router();
 
@@ -19,5 +33,20 @@ router.get('/vehicles', listVehicles);
 router.post('/vehicles', createVehicle);
 router.patch('/vehicles/:id', updateVehicle);
 router.delete('/vehicles/:id', deleteVehicle);
+
+router.get('/service-centers', searchServiceCenters);
+router.get('/services/:id', getServiceDetail);
+
+router.get('/bookings', listOwnBookings);
+router.get('/bookings/:id', getBookingById);
+router.patch('/bookings/:id/cancel', cancelBooking);
+router.patch('/bookings/:id/reschedule', rescheduleBooking);
+
+router.get('/payments', listPayments);
+router.get('/payments/:bookingId/receipt', getReceipt);
+
+router.get('/reviews', listOwnReviews);
+router.post('/reviews', createReview);
+router.get('/notifications', listNotifications);
 
 export default router;

@@ -1,4 +1,5 @@
-import { Bell, ChevronRight, Search } from 'lucide-react';
+import { ChevronRight, Menu, Search } from 'lucide-react';
+import AdminNotificationButton from './AdminNotificationButton.jsx';
 import AdminProfileDropdown from './AdminProfileDropdown.jsx';
 import '../styles/admin-tokens.css';
 
@@ -8,7 +9,7 @@ function AdminHeader({
   searchValue = '',
   onSearchChange,
   searchPlaceholder = 'Search...',
-  hasUnreadNotifications = false,
+  unreadCount = 0,
   onNotificationClick,
   adminName = '',
   adminRole = '',
@@ -16,6 +17,7 @@ function AdminHeader({
   onProfileClick,
   onSettingsClick,
   onSignOut,
+  onMenuClick,
 }) {
   return (
     <header
@@ -26,8 +28,22 @@ function AdminHeader({
         color: 'var(--admin-color-text-primary)',
       }}
     >
-      {/* Left: Title & Optional Breadcrumbs */}
-      <div className="min-w-0 flex-1">
+      {/* Left: Mobile Menu Button, Title & Optional Breadcrumbs */}
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <button
+          type="button"
+          onClick={onMenuClick}
+          aria-label="Open navigation menu"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors hover:bg-slate-100 lg:hidden"
+          style={{
+            borderColor: 'var(--admin-color-border)',
+            color: 'var(--admin-color-text-primary)',
+          }}
+        >
+          <Menu className="h-5 w-5" aria-hidden="true" />
+        </button>
+
+        <div className="min-w-0 flex-1">
         {breadcrumbs.length > 0 && (
           <nav aria-label="Breadcrumb" className="mb-0.5 flex items-center gap-1 text-xs">
             <ol className="flex flex-wrap items-center gap-1">
@@ -81,6 +97,7 @@ function AdminHeader({
             {title}
           </h1>
         )}
+        </div>
       </div>
 
       {/* Right: Search, Notifications, Profile */}
@@ -108,29 +125,10 @@ function AdminHeader({
         </div>
 
         {/* Notification Button */}
-        <button
-          type="button"
+        <AdminNotificationButton
+          unreadCount={unreadCount}
           onClick={onNotificationClick}
-          aria-label={
-            hasUnreadNotifications
-              ? 'Notifications (unread)'
-              : 'Notifications'
-          }
-          className="relative flex h-9 w-9 items-center justify-center rounded-lg border transition-colors hover:bg-slate-100"
-          style={{
-            borderColor: 'var(--admin-color-border)',
-            color: 'var(--admin-color-text-primary)',
-          }}
-        >
-          <Bell className="h-4 w-4" aria-hidden="true" />
-          {hasUnreadNotifications && (
-            <span
-              aria-hidden="true"
-              className="absolute right-2 top-2 h-2 w-2 rounded-full ring-2 ring-white"
-              style={{ backgroundColor: 'var(--admin-color-danger)' }}
-            />
-          )}
-        </button>
+        />
 
         {/* Admin Profile Dropdown */}
         <AdminProfileDropdown
