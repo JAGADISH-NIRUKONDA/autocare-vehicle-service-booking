@@ -73,8 +73,30 @@ export default function MyVehiclesPage({ onNavigate, onBookForVehicle }) {
   }, []);
 
   useEffect(() => {
-    fetchVehicles();
-  }, [fetchVehicles]);
+    let active = true;
+    listVehicles()
+      .then((items) => {
+        if (active) setVehicles(items);
+      })
+      .catch((err) => {
+        if (active) setError(err.message || 'Unable to load your vehicles.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedVehicle) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setSelectedVehicle(null);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [selectedVehicle]);
 
   const handleSave = async (payload) => {
     if (editingVehicle?._id) {
