@@ -69,6 +69,13 @@ test('customer profile get and update scope to authenticated customerId', async 
   await ctrl.updateProfile({ customerId: 'cust-1', body: { email: 'not-an-email' } }, badEmailRes);
   assert.equal(badEmailRes.statusCode, 400);
 
+  const badMethodRes = mockRes();
+  await ctrl.updateProfile(
+    { customerId: 'cust-1', body: { savedPaymentMethods: [{ type: 'crypto', label: 'BTC', last4OrHandle: 'x' }] } },
+    badMethodRes
+  );
+  assert.equal(badMethodRes.statusCode, 400);
+
   const res2 = mockRes();
   await ctrl.updateProfile(
     {
@@ -78,6 +85,7 @@ test('customer profile get and update scope to authenticated customerId', async 
         fullName: 'Asha Rao',
         email: 'Asha@Example.com',
         addresses: [{ label: 'Home', line1: '12 Main St', city: 'Austin', postalCode: '78701' }],
+        savedPaymentMethods: [{ type: 'card', label: 'Personal Visa', last4OrHandle: '4242', isDefault: true }],
       },
     },
     res2
@@ -86,6 +94,7 @@ test('customer profile get and update scope to authenticated customerId', async 
   assert.equal(res2.body.profile.userId, 'cust-1');
   assert.equal(res2.body.profile.email, 'asha@example.com');
   assert.equal(res2.body.profile.addresses.length, 1);
+  assert.equal(res2.body.profile.savedPaymentMethods[0].last4OrHandle, '4242');
 });
 
 test('vehicle CRUD validates payload and enforces ownership checks', async () => {

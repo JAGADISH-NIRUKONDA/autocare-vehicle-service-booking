@@ -39,6 +39,34 @@ const sanitizeAddresses = (addresses) => {
   return { value: sanitized };
 };
 
+const sanitizePaymentMethods = (methods) => {
+  if (!Array.isArray(methods)) {
+    return { error: 'savedPaymentMethods must be an array.' };
+  }
+  const sanitized = [];
+  for (const m of methods) {
+    if (!m || typeof m !== 'object') {
+      return { error: 'Each payment method must be an object.' };
+    }
+    const type = String(m.type || '').trim().toLowerCase();
+    const label = String(m.label || '').trim();
+    const last4OrHandle = String(m.last4OrHandle || '').trim();
+    if (!['card', 'upi', 'wallet'].includes(type)) {
+      return { error: "Payment method type must be 'card', 'upi', or 'wallet'." };
+    }
+    if (!label || !last4OrHandle) {
+      return { error: 'Payment method requires label and last4OrHandle.' };
+    }
+    sanitized.push({
+      type,
+      label,
+      last4OrHandle,
+      isDefault: Boolean(m.isDefault),
+    });
+  }
+  return { value: sanitized };
+};
+
 export const createProfileController = (ProfileModel = CustomerProfile) => ({
   getProfile: async (req, res) => {
     try {
@@ -52,6 +80,7 @@ export const createProfileController = (ProfileModel = CustomerProfile) => ({
             phone: '',
             contactPreferences: { ...DEFAULT_PREFERENCES },
             addresses: [],
+            savedPaymentMethods: [],
           },
         });
       }
@@ -93,6 +122,14 @@ export const createProfileController = (ProfileModel = CustomerProfile) => ({
           return res.status(400).json({ message: result.error });
         }
         updates.addresses = result.value;
+      }
+
+      if (body.savedPaymentMethods !== undefined) {
+        const result = sanitizePaymentMethods(body.savedPaymentMethods);
+        if (result.error) {
+          return res.status(400).json({ message: result.error });
+        }
+        updates.savedPaymentMethods = result.value;
       }
 
       const profile = await ProfileModel.findOneAndUpdate(
