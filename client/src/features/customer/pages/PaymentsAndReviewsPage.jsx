@@ -7,8 +7,14 @@ import {
   AlertCircle,
   RefreshCw,
   X,
+  TrendingUp,
 } from 'lucide-react';
-import { listPayments, getReceipt, formatReceiptText } from '../services/paymentService.js';
+import {
+  listPayments,
+  getReceipt,
+  getSpendingAnalytics,
+  formatReceiptText,
+} from '../services/paymentService.js';
 import { formatPrice } from '../services/serviceDetailService.js';
 
 const PAYMENT_BADGE = {
@@ -20,6 +26,7 @@ const PAYMENT_BADGE = {
 export default function PaymentsAndReviewsPage({ reviewSection = null }) {
   const prefersReduced = useReducedMotion();
   const [payments, setPayments] = useState([]);
+  const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [receipt, setReceipt] = useState(null);
@@ -29,8 +36,12 @@ export default function PaymentsAndReviewsPage({ reviewSection = null }) {
     setLoading(true);
     setError('');
     try {
-      const items = await listPayments();
+      const [items, stats] = await Promise.all([
+        listPayments(),
+        getSpendingAnalytics().catch(() => null),
+      ]);
       setPayments(items);
+      setAnalytics(stats);
     } catch (err) {
       setError(err.message || 'Unable to load payment records.');
     } finally {
@@ -83,6 +94,51 @@ export default function PaymentsAndReviewsPage({ reviewSection = null }) {
           <button type="button" onClick={() => setReceiptError('')} aria-label="Dismiss message">
             <X className="h-4 w-4" />
           </button>
+        </div>
+      )}
+
+      {/* Spending Analytics Summary */}
+      {analytics && (
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-[#10233F] inline-flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-[#1769D2]" aria-hidden="true" />
+              Spending &amp; Savings Summary
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="rounded-xl bg-[#F4F8FD] p-3.5">
+              <p className="text-xs text-slate-500">Total Spent</p>
+              <p className="text-xl font-bold text-[#10233F]">{formatPrice(analytics.totalSpent)}</p>
+            </div>
+            <div className="rounded-xl bg-emerald-50/70 p-3.5">
+              <p className="text-xs text-emerald-700">Promo Savings</p>
+              <p className="text-xl font-bold text-emerald-700">{formatPrice(analytics.totalSaved)}</p>
+            </div>
+            <div className="rounded-xl bg-[#F4F8FD] p-3.5">
+              <p className="text-xs text-slate-500">Completed Services</p>
+              <p className="text-xl font-bold text-[#10233F]">{analytics.completedServices}</p>
+            </div>
+          </div>
+          {analytics.monthlySpend?.length > 0 && (
+            <div className="flex items-end gap-3 h-24 pt-2 border-t border-slate-100">
+              {(() => {
+                const maxVal = Math.max(1, ...analytics.monthlySpend.map((m) => m.total));
+                return analytics.monthlySpend.map((m) => (
+                  <div key={m.month} className="flex-1 flex flex-col items-center gap-1">
+                    <span className="text-[10px] font-semibold text-[#1769D2]">
+                      {formatPrice(m.total)}
+                    </span>
+                    <div
+                      className="w-full max-w-[36px] rounded-t-md bg-[#1769D2]"
+                      style={{ height: `${Math.max(8, Math.round((m.total / maxVal) * 56))}px` }}
+                    />
+                    <span className="text-[10px] text-slate-500">{m.month}</span>
+                  </div>
+                ));
+              })()}
+            </div>
+          )}
         </div>
       )}
 

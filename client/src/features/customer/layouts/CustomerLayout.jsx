@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   LayoutDashboard,
   Car,
@@ -9,9 +9,11 @@ import {
   CreditCard,
   UserCog,
   LifeBuoy,
+  Bell,
   Menu,
   X,
 } from 'lucide-react';
+import { listNotifications } from '../services/customerPortalService.js';
 
 const NAV_ITEMS = [
   { key: 'overview', label: 'Overview', href: '/customer', icon: LayoutDashboard },
@@ -27,6 +29,27 @@ const NAV_ITEMS = [
 
 export default function CustomerLayout({ activeKey = 'vehicles', onNavigate, children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [bellOpen, setBellOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [readIds, setReadIds] = useState(() => new Set());
+
+  useEffect(() => {
+    let active = true;
+    listNotifications()
+      .then((list) => {
+        if (active) setNotifications(list.slice(0, 6));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const unreadCount = notifications.filter((n) => !readIds.has(n.id)).length;
+
+  const markAllRead = () => {
+    setReadIds(new Set(notifications.map((n) => n.id)));
+  };
 
   const handleNav = (e, item) => {
     if (onNavigate) {
@@ -112,7 +135,66 @@ export default function CustomerLayout({ activeKey = 'vehicles', onNavigate, chi
 
       {/* Main Content */}
       <main className="flex-1 min-w-0 pb-20 lg:pb-8">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">{children}</div>
+        {/* Top Utility Bar with Notification Bell */}
+        <div className="hidden lg:flex items-center justify-end px-8 pt-5 relative">
+          <button
+            type="button"
+            onClick={() => setBellOpen((p) => !p)}
+            aria-label="Toggle notifications"
+            className="relative inline-flex items-center justify-center rounded-xl bg-white border border-slate-200 p-2.5 text-[#10233F] shadow-sm hover:bg-slate-50"
+          >
+            <Bell className="h-4 w-4" />
+            {unreadCount > 0 && (
+              <span className="absolute -top-1 -right-1 h-4 min-w-[16px] rounded-full bg-[#1769D2] px-1 text-[10px] font-bold text-white flex items-center justify-center">
+                {unreadCount}
+              </span>
+            )}
+          </button>
+
+          {bellOpen && (
+            <div className="absolute right-8 top-16 z-40 w-80 rounded-2xl border border-slate-200 bg-white shadow-xl p-4 space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#10233F]">
+                  Notifications
+                </span>
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={markAllRead}
+                    className="text-xs font-semibold text-[#1769D2] hover:underline"
+                  >
+                    Mark all read
+                  </button>
+                )}
+              </div>
+              {notifications.length === 0 ? (
+                <p className="text-xs text-slate-500 py-2">No notifications yet.</p>
+              ) : (
+                <ul className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
+                  {notifications.map((n) => (
+                    <li key={n.id} className="py-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReadIds((prev) => new Set([...prev, n.id]));
+                          setBellOpen(false);
+                          onNavigate?.('track', `/customer/track/${n.bookingId}`, {
+                            bookingId: n.bookingId,
+                          });
+                        }}
+                        className="w-full text-left hover:bg-slate-50 rounded-lg p-1"
+                      >
+                        <p className="text-xs font-semibold text-[#10233F] capitalize">{n.title}</p>
+                        <p className="text-[11px] text-slate-500">{n.message}</p>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-6">{children}</div>
       </main>
 
       {/* Mobile Bottom Quick Nav */}

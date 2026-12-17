@@ -16,7 +16,11 @@ import {
   cancelBooking,
   rescheduleBooking,
 } from '../controllers/customerBookingController.js';
-import { listPayments, getReceipt } from '../controllers/customerPaymentController.js';
+import {
+  listPayments,
+  getReceipt,
+  getSpendingAnalytics,
+} from '../controllers/customerPaymentController.js';
 import {
   createReview,
   listOwnReviews,
@@ -54,6 +58,7 @@ router.patch('/bookings/:id/reschedule', rescheduleBooking);
 
 router.get('/payments', listPayments);
 router.get('/payments/:bookingId/receipt', getReceipt);
+router.get('/analytics', getSpendingAnalytics);
 
 router.get('/reviews', listOwnReviews);
 router.post('/reviews', createReview);
