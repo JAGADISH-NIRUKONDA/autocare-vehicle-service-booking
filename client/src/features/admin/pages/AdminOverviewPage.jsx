@@ -1,5 +1,14 @@
+import { CalendarCheck, CreditCard, MapPin, Users } from 'lucide-react';
+import AdminKpiCard from '../components/AdminKpiCard.jsx';
 import AdminPageContainer from '../components/AdminPageContainer.jsx';
 import AdminPageTitle from '../components/AdminPageTitle.jsx';
+
+const KPI_SLOTS = [
+  { title: 'Total Users', value: '—', icon: Users },
+  { title: 'Service Centers', value: '—', icon: MapPin },
+  { title: 'Total Bookings', value: '—', icon: CalendarCheck },
+  { title: 'Total Revenue', value: '—', icon: CreditCard },
+];
 
 const SECTION_STYLE = {
   backgroundColor: 'var(--admin-color-surface)',
@@ -17,22 +26,23 @@ function AdminOverviewPage() {
 
       <div className="space-y-6">
         {/* KPI Cards Section */}
-        <section
-          aria-labelledby="overview-kpi-heading"
-          className="rounded-xl border p-5 sm:p-6"
-          style={SECTION_STYLE}
-        >
-          <h2
-            id="overview-kpi-heading"
-            className="text-base font-semibold"
-            style={{ color: 'var(--admin-color-text-primary)' }}
-          >
+        <section aria-labelledby="overview-kpi-heading">
+          <h2 id="overview-kpi-heading" className="sr-only">
             Key Metrics
           </h2>
-          <div
-            className="mt-4 min-h-24 rounded-lg border border-dashed p-4"
-            style={{ borderColor: 'var(--admin-color-border)' }}
-          />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {KPI_SLOTS.map((slot) => {
+              const Icon = slot.icon;
+              return (
+                <AdminKpiCard
+                  key={slot.title}
+                  title={slot.title}
+                  value={slot.value}
+                  icon={<Icon className="h-5 w-5" />}
+                />
+              );
+            })}
+          </div>
         </section>
 
         {/* Analytics Grid */}
