@@ -7,13 +7,31 @@ import {
   rescheduleBooking,
   canCancelBooking,
   canRescheduleBooking,
+  filterBookings,
 } from './bookingService.js';
 
-test('booking permission helpers reflect lifecycle policy', () => {
+test('booking permission helpers and filterBookings reflect lifecycle policy and search filters', () => {
   assert.equal(canCancelBooking('pending'), true);
   assert.equal(canCancelBooking('confirmed'), true);
   assert.equal(canCancelBooking('in_progress'), false);
   assert.equal(canRescheduleBooking('completed'), false);
+
+  const sample = [
+    {
+      _id: 'b1',
+      serviceName: 'Ceramic Wash',
+      vehicleId: { _id: 'v1', make: 'Toyota', model: 'Camry', registrationNumber: 'TX1' },
+      centerId: { name: 'Apex Care' },
+    },
+    {
+      _id: 'b2',
+      serviceName: 'Oil Change',
+      vehicleId: { _id: 'v2', make: 'Honda', model: 'Civic', registrationNumber: 'TX2' },
+      centerId: { name: 'Metro Auto' },
+    },
+  ];
+  assert.equal(filterBookings(sample, { search: 'apex' }).length, 1);
+  assert.equal(filterBookings(sample, { vehicleId: 'v2' })[0]._id, 'b2');
 });
 
 test('bookingService handles create, list, reschedule, and cancel with credentials', async (t) => {

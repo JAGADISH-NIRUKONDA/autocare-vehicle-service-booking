@@ -10,12 +10,14 @@ import {
   Activity,
   CalendarClock,
   Ban,
+  Search,
 } from 'lucide-react';
 import {
   BOOKING_TABS,
   canCancelBooking,
   canRescheduleBooking,
   cancelBooking,
+  filterBookings,
   listBookings,
   rescheduleBooking,
 } from '../services/bookingService.js';
@@ -39,6 +41,8 @@ const formatStatusLabel = (status) =>
 export default function MyBookingsPage({ onBookNew, onTrackBooking, onRebook }) {
   const prefersReduced = useReducedMotion();
   const [activeTab, setActiveTab] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [vehicleFilter, setVehicleFilter] = useState('all');
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -124,6 +128,22 @@ export default function MyBookingsPage({ onBookNew, onTrackBooking, onRebook }) 
     }
   };
 
+  const visibleBookings = filterBookings(bookings, {
+    search: searchQuery,
+    vehicleId: vehicleFilter,
+  });
+
+  const vehicleOptions = Array.from(
+    new Map(
+      bookings
+        .filter((b) => b.vehicleId?._id)
+        .map((b) => [
+          b.vehicleId._id,
+          `${b.vehicleId.year || ''} ${b.vehicleId.make || ''} ${b.vehicleId.model || ''}`.trim(),
+        ])
+    ).entries()
+  );
+
   return (
     <motion.section
       initial={prefersReduced ? false : { opacity: 0, y: 8 }}
@@ -170,6 +190,36 @@ export default function MyBookingsPage({ onBookNew, onTrackBooking, onRebook }) 
         })}
       </div>
 
+      {/* Search & Vehicle Filter */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-3.5 flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1">
+          <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by service, center, vehicle, or promo..."
+            aria-label="Search bookings"
+            className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm"
+          />
+        </div>
+        {vehicleOptions.length > 0 && (
+          <select
+            value={vehicleFilter}
+            onChange={(e) => setVehicleFilter(e.target.value)}
+            aria-label="Filter by vehicle"
+            className="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+          >
+            <option value="all">All Vehicles</option>
+            {vehicleOptions.map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
       {actionError && (
         <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700 flex justify-between items-center">
           <span>{actionError}</span>
@@ -209,16 +259,16 @@ export default function MyBookingsPage({ onBookNew, onTrackBooking, onRebook }) 
       )}
 
       {/* Empty */}
-      {!loading && !error && bookings.length === 0 && (
+      {!loading && !error && visibleBookings.length === 0 && (
         <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-3">
           <div className="mx-auto h-12 w-12 rounded-2xl bg-blue-50 flex items-center justify-center text-[#1769D2]">
             <ClipboardList className="h-6 w-6" aria-hidden="true" />
           </div>
           <h2 className="text-base font-semibold text-[#10233F]">No bookings found</h2>
           <p className="text-sm text-slate-600">
-            {activeTab === 'all'
+            {activeTab === 'all' && !searchQuery && vehicleFilter === 'all'
               ? 'Schedule your first car wash or vehicle maintenance appointment.'
-              : `No bookings currently in ${formatStatusLabel(activeTab)} state.`}
+              : 'No bookings match the selected filters.'}
           </p>
           <button
             type="button"
@@ -231,9 +281,9 @@ export default function MyBookingsPage({ onBookNew, onTrackBooking, onRebook }) 
       )}
 
       {/* Booking Cards */}
-      {!loading && !error && bookings.length > 0 && (
+      {!loading && !error && visibleBookings.length > 0 && (
         <div className="space-y-4">
-          {bookings.map((booking) => {
+          {visibleBookings.map((booking) => {
             const badgeStyle = STATUS_STYLES[booking.status] || STATUS_STYLES.pending;
             const vehicleLabel = booking.vehicleId?.make
               ? `${booking.vehicleId.year} ${booking.vehicleId.make} ${booking.vehicleId.model}`
@@ -364,6 +414,36 @@ export default function MyBookingsPage({ onBookNew, onTrackBooking, onRebook }) 
                 <dt className="text-slate-500">Service</dt>
                 <dd className="font-semibold text-[#10233F]">{selectedBooking.serviceName}</dd>
               </div>
+              <div className="py-3 flex justify-between">
+                <dt className="text-slate-500">Service Center</dt>
+                <dd className="font-semibold text-[#10233F]">
+                  {selectedBooking.centerId?.name || 'AutoCare Partner'}
+                </dd>
+              </div>
+              <div className="py-3 flex justify-between">
+                <dt className="text-slate-500">Handoff Mode</dt>
+                <dd className="font-semibold text-[#10233F] text-right">
+                  {selectedBooking.serviceMode === 'pickup_dropoff'
+                    ? `Pickup (${selectedBooking.pickupAddress?.line1 || ''})`
+                    : 'Self Drop-Off'}
+                </dd>
+              </div>
+              {selectedBooking.assignedMechanic?.name && (
+                <div className="py-3 flex justify-between">
+                  <dt className="text-slate-500">Mechanic</dt>
+                  <dd className="font-semibold text-[#10233F]">
+                    {selectedBooking.assignedMechanic.name}
+                  </dd>
+                </div>
+              )}
+              {selectedBooking.promoCode && (
+                <div className="py-3 flex justify-between text-emerald-700">
+                  <dt>Promo ({selectedBooking.promoCode})</dt>
+                  <dd className="font-semibold">
+                    -{formatPrice(selectedBooking.discountAmount || 0)}
+                  </dd>
+                </div>
+              )}
               <div className="py-3 flex justify-between">
                 <dt className="text-slate-500">Schedule</dt>
                 <dd className="font-semibold text-[#10233F]">
