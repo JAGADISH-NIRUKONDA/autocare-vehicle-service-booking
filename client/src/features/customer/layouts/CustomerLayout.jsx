@@ -106,14 +106,27 @@ export default function CustomerLayout({ activeKey = 'vehicles', onNavigate, chi
           </div>
           <span className="font-semibold text-sm">AutoCare Customer</span>
         </div>
-        <button
-          type="button"
-          onClick={() => setMobileOpen((prev) => !prev)}
-          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          className="p-2 rounded-lg hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-        >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setBellOpen((p) => !p)}
+            aria-label="Toggle mobile notifications"
+            className="relative p-2 rounded-lg hover:bg-white/10"
+          >
+            <Bell className="h-5 w-5" />
+            {unreadCount > 0 && (
+              <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-[#1769D2]" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            className="p-2 rounded-lg hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </header>
 
       {/* Mobile Drawer */}
@@ -200,9 +213,9 @@ export default function CustomerLayout({ activeKey = 'vehicles', onNavigate, chi
       {/* Mobile Bottom Quick Nav */}
       <nav
         aria-label="Quick Navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 bg-[#10233F] border-t border-white/10 grid grid-cols-4 gap-1 px-2 py-1.5 z-30"
+        className="lg:hidden fixed bottom-0 inset-x-0 bg-[#10233F] border-t border-white/10 grid grid-cols-5 gap-1 px-2 py-1.5 z-30"
       >
-        {NAV_ITEMS.slice(0, 4).map((item) => {
+        {[NAV_ITEMS[0], NAV_ITEMS[1], NAV_ITEMS[2], NAV_ITEMS[4]].map((item) => {
           const Icon = item.icon;
           const active = item.key === activeKey;
           return (
@@ -215,10 +228,18 @@ export default function CustomerLayout({ activeKey = 'vehicles', onNavigate, chi
               }`}
             >
               <Icon className="h-4 w-4 mb-0.5" aria-hidden="true" />
-              <span className="truncate max-w-[72px]">{item.label.split(' ')[0]}</span>
+              <span className="truncate max-w-[64px]">{item.label.split(' ')[0]}</span>
             </a>
           );
         })}
+        <button
+          type="button"
+          onClick={() => setMobileOpen(true)}
+          className="flex flex-col items-center justify-center rounded-lg py-1.5 text-[11px] font-medium text-slate-300 hover:text-white"
+        >
+          <Menu className="h-4 w-4 mb-0.5" aria-hidden="true" />
+          <span>More</span>
+        </button>
       </nav>
     </div>
   );
