@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Search, MapPin, AlertCircle, RefreshCw, SlidersHorizontal, Building2 } from 'lucide-react';
+import {
+  Search,
+  MapPin,
+  AlertCircle,
+  RefreshCw,
+  SlidersHorizontal,
+  Building2,
+  LayoutGrid,
+  Map as MapIcon,
+} from 'lucide-react';
 import ServiceCenterCard from '../components/ServiceCenterCard.jsx';
 import {
   SERVICE_TYPE_OPTIONS,
@@ -8,6 +17,7 @@ import {
   listFavorites,
   addFavorite,
   removeFavorite,
+  sortCenters,
 } from '../services/discoveryService.js';
 
 const INITIAL_FILTERS = {
@@ -24,6 +34,8 @@ export default function FindServicesPage({ onSelectCenter }) {
   const [centers, setCenters] = useState([]);
   const [favoriteIds, setFavoriteIds] = useState([]);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [sortBy, setSortBy] = useState('rating');
+  const [viewMode, setViewMode] = useState('grid');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -70,9 +82,10 @@ export default function FindServicesPage({ onSelectCenter }) {
     }
   };
 
-  const visibleCenters = favoritesOnly
+  const filteredCenters = favoritesOnly
     ? centers.filter((c) => favoriteIds.includes(c._id))
     : centers;
+  const visibleCenters = sortCenters(filteredCenters, sortBy);
 
   return (
     <motion.section
@@ -171,7 +184,41 @@ export default function FindServicesPage({ onSelectCenter }) {
             </label>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              aria-label="Sort service centers"
+              className="rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium bg-white"
+            >
+              <option value="rating">Sort: Highest Rated</option>
+              <option value="availability">Sort: Available First</option>
+              <option value="name">Sort: Name (A–Z)</option>
+            </select>
+
+            <div className="inline-flex rounded-xl border border-slate-200 p-0.5 bg-slate-50">
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                aria-label="Grid view"
+                className={`p-1.5 rounded-lg ${
+                  viewMode === 'grid' ? 'bg-white text-[#1769D2] shadow-xs' : 'text-slate-500'
+                }`}
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('location')}
+                aria-label="Location list view"
+                className={`p-1.5 rounded-lg ${
+                  viewMode === 'location' ? 'bg-white text-[#1769D2] shadow-xs' : 'text-slate-500'
+                }`}
+              >
+                <MapIcon className="h-4 w-4" />
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={handleReset}
@@ -246,18 +293,51 @@ export default function FindServicesPage({ onSelectCenter }) {
 
       {/* Results */}
       {!loading && !error && visibleCenters.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {visibleCenters.map((center, index) => (
-            <ServiceCenterCard
-              key={center._id}
-              center={center}
-              index={index}
-              isFavorite={favoriteIds.includes(center._id)}
-              onToggleFavorite={handleToggleFavorite}
-              onSelect={onSelectCenter}
-            />
-          ))}
-        </div>
+        viewMode === 'grid' ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {visibleCenters.map((center, index) => (
+              <ServiceCenterCard
+                key={center._id}
+                center={center}
+                index={index}
+                isFavorite={favoriteIds.includes(center._id)}
+                onToggleFavorite={handleToggleFavorite}
+                onSelect={onSelectCenter}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 shadow-sm">
+            {visibleCenters.map((center) => (
+              <div
+                key={center._id}
+                className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70"
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-[#1769D2]" aria-hidden="true" />
+                    <h2 className="font-semibold text-[#10233F]">{center.name}</h2>
+                    <span className="text-xs font-semibold text-amber-700">
+                      ★ {Number(center.rating || 4.5).toFixed(1)}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 pl-6">
+                    {[center.address?.street, center.address?.city, center.address?.state, center.address?.postalCode]
+                      .filter(Boolean)
+                      .join(', ') || 'Verified AutoCare Partner'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onSelectCenter?.(center)}
+                  className="rounded-xl bg-[#1769D2] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1357b0] shrink-0"
+                >
+                  View Services
+                </button>
+              </div>
+            ))}
+          </div>
+        )
       )}
     </motion.section>
   );
