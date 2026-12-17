@@ -3,6 +3,7 @@ import CustomerLayout from './layouts/CustomerLayout.jsx';
 import MyVehiclesPage from './pages/MyVehiclesPage.jsx';
 import FindServicesPage from './pages/FindServicesPage.jsx';
 import ServiceDetailsPage from './pages/ServiceDetailsPage.jsx';
+import BookAppointmentPage from './pages/BookAppointmentPage.jsx';
 
 const parseLocation = (pathname) => {
   const detailMatch = pathname.match(/^\/customer\/services\/([^/]+)\/?$/);
@@ -55,6 +56,17 @@ export default function CustomerPortal() {
               bookingDraft: { center, pkg },
             })
           }
+        />
+      </CustomerLayout>
+    );
+  }
+
+  if (route.key === 'book') {
+    return (
+      <CustomerLayout activeKey="book" onNavigate={navigate}>
+        <BookAppointmentPage
+          initialDraft={route.bookingDraft}
+          onGoToVehicles={() => navigate('vehicles', '/customer/vehicles')}
         />
       </CustomerLayout>
     );
