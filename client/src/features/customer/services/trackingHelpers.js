@@ -37,6 +37,10 @@ export function sortStatusTimeline(booking) {
   );
 }
 
+export function shouldAutoPoll(status) {
+  return status === 'pending' || status === 'confirmed' || status === 'in_progress';
+}
+
 export async function getBookingById(id) {
   const data = await apiRequest(`/api/customer/bookings/${encodeURIComponent(id)}`);
   return data.booking;

@@ -8,12 +8,15 @@ import {
   AlertCircle,
   RefreshCw,
   CalendarPlus,
+  Phone,
+  Car,
 } from 'lucide-react';
 import { listBookings } from '../services/bookingService.js';
 import {
   TRACKING_STAGES,
   getBookingById,
   getTrackingProgress,
+  shouldAutoPoll,
   sortStatusTimeline,
 } from '../services/trackingHelpers.js';
 
@@ -24,6 +27,7 @@ export default function TrackServicePage({ initialBookingId = '', onBookNew }) {
   const [activeBooking, setActiveBooking] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useState(true);
   const [error, setError] = useState('');
 
   const loadTracking = useCallback(
@@ -55,6 +59,16 @@ export default function TrackServicePage({ initialBookingId = '', onBookNew }) {
   useEffect(() => {
     loadTracking(initialBookingId);
   }, [initialBookingId, loadTracking]);
+
+  useEffect(() => {
+    if (!autoRefresh || !selectedId || !shouldAutoPoll(activeBooking?.status)) return undefined;
+    const timer = setInterval(() => {
+      getBookingById(selectedId)
+        .then((detail) => setActiveBooking(detail))
+        .catch(() => {});
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [autoRefresh, selectedId, activeBooking?.status]);
 
   const handleSelectBooking = async (id) => {
     setSelectedId(id);
@@ -90,15 +104,26 @@ export default function TrackServicePage({ initialBookingId = '', onBookNew }) {
         </div>
 
         {activeBooking && (
-          <button
-            type="button"
-            disabled={refreshing}
-            onClick={() => handleSelectBooking(selectedId)}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-[#10233F] hover:bg-slate-50 disabled:opacity-60"
-          >
-            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
-            Refresh Status
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#10233F] bg-white border border-slate-200 rounded-xl px-3 py-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={autoRefresh}
+                onChange={(e) => setAutoRefresh(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-slate-300 text-[#1769D2]"
+              />
+              Live updates (15s)
+            </label>
+            <button
+              type="button"
+              disabled={refreshing}
+              onClick={() => handleSelectBooking(selectedId)}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-[#10233F] hover:bg-slate-50 disabled:opacity-60"
+            >
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+              Refresh Status
+            </button>
+          </div>
         )}
       </div>
 
@@ -237,6 +262,20 @@ export default function TrackServicePage({ initialBookingId = '', onBookNew }) {
                 {activeBooking.notes}
               </div>
             )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 text-xs text-slate-600">
+              <span className="inline-flex items-center gap-1.5">
+                <Car className="h-3.5 w-3.5 text-[#1769D2]" aria-hidden="true" />
+                {activeBooking.vehicleId?.make
+                  ? `${activeBooking.vehicleId.year} ${activeBooking.vehicleId.make} ${activeBooking.vehicleId.model} (${activeBooking.vehicleId.registrationNumber})`
+                  : 'Registered Vehicle'}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Phone className="h-3.5 w-3.5 text-[#1769D2]" aria-hidden="true" />
+                {activeBooking.centerId?.name || 'AutoCare Center'}
+                {activeBooking.centerId?.contact?.phone ? ` • ${activeBooking.centerId.contact.phone}` : ''}
+              </span>
+            </div>
           </div>
 
           {/* Chronological Timeline */}
