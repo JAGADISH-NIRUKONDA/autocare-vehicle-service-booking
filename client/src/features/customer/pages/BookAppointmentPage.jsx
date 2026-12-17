@@ -44,11 +44,11 @@ export default function BookAppointmentPage({ initialDraft, onGoToVehicles, onSu
   const [applyingPromo, setApplyingPromo] = useState(false);
 
   const [draft, setDraft] = useState(() => ({
-    vehicleId: '',
-    centerId: initialDraft?.center?._id || '',
-    packageId: initialDraft?.pkg?._id || '',
-    serviceName: initialDraft?.pkg?.name || '',
-    priceEstimate: initialDraft?.pkg?.priceEstimate ?? 0,
+    vehicleId: initialDraft?.vehicleId || '',
+    centerId: initialDraft?.center?._id || initialDraft?.centerId || '',
+    packageId: initialDraft?.pkg?._id || initialDraft?.packageId || '',
+    serviceName: initialDraft?.pkg?.name || initialDraft?.serviceName || '',
+    priceEstimate: initialDraft?.pkg?.priceEstimate ?? initialDraft?.priceEstimate ?? 0,
     scheduledDate: getTodayIsoDate(),
     timeSlot: '',
     notes: '',

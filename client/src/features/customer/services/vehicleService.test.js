@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   validateVehicleForm,
   listVehicles,
+  getVehicleReminders,
   createVehicle,
   updateVehicle,
   deleteVehicle,
@@ -31,13 +32,18 @@ test('validateVehicleForm rejects invalid fields and normalizes valid input', ()
     year: 2023,
     registrationNumber: 'TX-4829',
     photoUrl: 'https://example.com/car.jpg',
+    mileage: 0,
+    nextServiceDueDate: '',
   });
 });
 
-test('vehicleService performs CRUD calls with credentials and handles errors', async (t) => {
+test('vehicleService performs CRUD calls and loads reminders with credentials', async (t) => {
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (url, opts) => {
     calls.push({ url, method: opts.method || 'GET', credentials: opts.credentials });
+    if (url.endsWith('/vehicles/reminders')) {
+      return Response.json({ reminders: [{ vehicleId: 'v1', urgency: 'due_soon' }] });
+    }
     if (url.endsWith('/vehicles') && (!opts.method || opts.method === 'GET')) {
       return Response.json({ vehicles: [{ _id: 'v1', make: 'Honda', model: 'Civic', year: 2022, registrationNumber: 'AB12' }] });
     }
@@ -55,6 +61,9 @@ test('vehicleService performs CRUD calls with credentials and handles errors', a
 
   const items = await listVehicles();
   assert.equal(items.length, 1);
+
+  const reminders = await getVehicleReminders();
+  assert.equal(reminders[0].urgency, 'due_soon');
 
   const created = await createVehicle({ make: 'Ford', model: 'Focus', year: 2021, registrationNumber: 'CD34' });
   assert.equal(created._id, 'v2');

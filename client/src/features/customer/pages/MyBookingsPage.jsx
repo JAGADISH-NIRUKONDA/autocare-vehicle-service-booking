@@ -35,7 +35,7 @@ const formatStatusLabel = (status) =>
     .replace('_', ' ')
     .replace(/\b\w/g, (c) => c.toUpperCase());
 
-export default function MyBookingsPage({ onBookNew, onTrackBooking }) {
+export default function MyBookingsPage({ onBookNew, onTrackBooking, onRebook }) {
   const prefersReduced = useReducedMotion();
   const [activeTab, setActiveTab] = useState('all');
   const [bookings, setBookings] = useState([]);
@@ -266,6 +266,16 @@ export default function MyBookingsPage({ onBookNew, onTrackBooking }) {
                     >
                       <Activity className="h-3.5 w-3.5" aria-hidden="true" />
                       Track
+                    </button>
+                  )}
+                  {(booking.status === 'completed' || booking.status === 'cancelled') && onRebook && (
+                    <button
+                      type="button"
+                      onClick={() => onRebook(booking)}
+                      className="inline-flex items-center gap-1 rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                      Rebook
                     </button>
                   )}
                   {canRescheduleBooking(booking.status) && (

@@ -99,6 +99,17 @@ export default function CustomerPortal() {
       <CustomerLayout activeKey="bookings" onNavigate={navigate}>
         <MyBookingsPage
           onBookNew={() => navigate('book', '/customer/book')}
+          onRebook={(booking) =>
+            navigate('book', '/customer/book', {
+              bookingDraft: {
+                vehicleId: booking.vehicleId?._id || booking.vehicleId || '',
+                centerId: booking.centerId?._id || booking.centerId || '',
+                packageId: booking.packageId || 'standard',
+                serviceName: booking.serviceName,
+                priceEstimate: booking.priceEstimate,
+              },
+            })
+          }
           onTrackBooking={(booking) =>
             navigate('track', `/customer/track/${booking._id}`, {
               selectedBooking: booking,

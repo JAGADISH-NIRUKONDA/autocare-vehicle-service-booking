@@ -35,6 +35,22 @@ const validateVehiclePayload = (body, { partial = false } = {}) => {
     data.photoUrl = String(body.photoUrl || '').trim();
   }
 
+  if (body.mileage !== undefined && body.mileage !== '') {
+    const mileage = Number(body.mileage);
+    if (!Number.isFinite(mileage) || mileage < 0) {
+      return { error: 'Mileage must be a non-negative number.' };
+    }
+    data.mileage = mileage;
+  }
+
+  if (body.nextServiceDueDate !== undefined) {
+    const due = String(body.nextServiceDueDate || '').trim();
+    if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) {
+      return { error: 'nextServiceDueDate must use YYYY-MM-DD format.' };
+    }
+    data.nextServiceDueDate = due;
+  }
+
   return { data };
 };
 
@@ -125,7 +141,46 @@ export const createVehicleController = (VehicleModel = Vehicle) => ({
       return res.status(500).json({ message: 'Failed to remove vehicle.', error: error.message });
     }
   },
+
+  getVehicleReminders: async (req, res) => {
+    try {
+      const vehicles = await VehicleModel.find({ ownerId: req.customerId }).lean();
+      const todayMs = new Date(new Date().toISOString().slice(0, 10)).getTime();
+
+      const reminders = vehicles
+        .filter((v) => Boolean(v.nextServiceDueDate))
+        .map((v) => {
+          const dueMs = new Date(v.nextServiceDueDate).getTime();
+          const daysRemaining = Math.round((dueMs - todayMs) / 86400000);
+          const urgency =
+            daysRemaining < 0 ? 'overdue' : daysRemaining <= 14 ? 'due_soon' : 'upcoming';
+          return {
+            vehicleId: String(v._id),
+            vehicleLabel: `${v.year} ${v.make} ${v.model}`,
+            registrationNumber: v.registrationNumber,
+            mileage: Number(v.mileage || 0),
+            nextServiceDueDate: v.nextServiceDueDate,
+            daysRemaining,
+            urgency,
+          };
+        })
+        .sort((a, b) => a.daysRemaining - b.daysRemaining);
+
+      return res.status(200).json({ reminders });
+    } catch (error) {
+      return res.status(500).json({
+        message: 'Failed to load maintenance reminders.',
+        error: error.message,
+      });
+    }
+  },
 });
 
 const defaultController = createVehicleController();
-export const { listVehicles, createVehicle, updateVehicle, deleteVehicle } = defaultController;
+export const {
+  listVehicles,
+  createVehicle,
+  updateVehicle,
+  deleteVehicle,
+  getVehicleReminders,
+} = defaultController;

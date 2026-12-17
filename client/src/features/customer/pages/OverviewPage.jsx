@@ -10,7 +10,7 @@ import {
   AlertCircle,
   RefreshCw,
 } from 'lucide-react';
-import { listVehicles } from '../services/vehicleService.js';
+import { listVehicles, getVehicleReminders } from '../services/vehicleService.js';
 import { listBookings } from '../services/bookingService.js';
 import {
   getCustomerProfile,
@@ -25,6 +25,7 @@ export default function OverviewPage({ onNavigate }) {
   const [bookings, setBookings] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [offers, setOffers] = useState([]);
+  const [reminders, setReminders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -32,18 +33,20 @@ export default function OverviewPage({ onNavigate }) {
     setLoading(true);
     setError('');
     try {
-      const [prof, vehs, bks, notifs, offerList] = await Promise.all([
+      const [prof, vehs, bks, notifs, offerList, reminderList] = await Promise.all([
         getCustomerProfile(),
         listVehicles(),
         listBookings('all'),
         listNotifications(),
         listActiveOffers().catch(() => []),
+        getVehicleReminders().catch(() => []),
       ]);
       setProfile(prof);
       setVehicles(vehs);
       setBookings(bks);
       setNotifications(notifs);
       setOffers(offerList);
+      setReminders(reminderList);
     } catch (err) {
       setError(err.message || 'Unable to load dashboard overview.');
     } finally {
@@ -199,6 +202,27 @@ export default function OverviewPage({ onNavigate }) {
               </div>
             </div>
           </div>
+
+          {/* Maintenance Reminders */}
+          {reminders.length > 0 && (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-amber-800">
+                  Maintenance Reminder ({reminders[0].urgency === 'overdue' ? 'Overdue' : 'Due Soon'})
+                </p>
+                <p className="text-sm font-semibold text-[#10233F]">
+                  {reminders[0].vehicleLabel} ({reminders[0].registrationNumber}) — Service due {reminders[0].nextServiceDueDate}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('book', '/customer/book')}
+                className="rounded-xl bg-[#10233F] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1769D2]"
+              >
+                Schedule Service
+              </button>
+            </div>
+          )}
 
           {/* Active Offers Banner */}
           {offers.length > 0 && (
