@@ -13,33 +13,45 @@ const EMPTY_FORM = {
   nextServiceDueDate: '',
 };
 
+const toInitialForm = (initialVehicle) =>
+  initialVehicle
+    ? {
+        make: initialVehicle.make || '',
+        model: initialVehicle.model || '',
+        year: initialVehicle.year || new Date().getFullYear(),
+        registrationNumber: initialVehicle.registrationNumber || '',
+        photoUrl: initialVehicle.photoUrl || '',
+        mileage: initialVehicle.mileage ?? '',
+        nextServiceDueDate: initialVehicle.nextServiceDueDate || '',
+      }
+    : EMPTY_FORM;
+
 export default function VehicleFormModal({ open, initialVehicle, onClose, onSubmit }) {
+  if (!open) return null;
+  return (
+    <VehicleFormDialog
+      key={initialVehicle?._id || 'new'}
+      initialVehicle={initialVehicle}
+      onClose={onClose}
+      onSubmit={onSubmit}
+    />
+  );
+}
+
+function VehicleFormDialog({ initialVehicle, onClose, onSubmit }) {
   const prefersReduced = useReducedMotion();
-  const [form, setForm] = useState(EMPTY_FORM);
+  const [form, setForm] = useState(() => toInitialForm(initialVehicle));
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
-    setErrors({});
-    setSubmitError('');
-    setForm(
-      initialVehicle
-        ? {
-            make: initialVehicle.make || '',
-            model: initialVehicle.model || '',
-            year: initialVehicle.year || new Date().getFullYear(),
-            registrationNumber: initialVehicle.registrationNumber || '',
-            photoUrl: initialVehicle.photoUrl || '',
-            mileage: initialVehicle.mileage ?? '',
-            nextServiceDueDate: initialVehicle.nextServiceDueDate || '',
-          }
-        : EMPTY_FORM
-    );
-  }, [open, initialVehicle]);
-
-  if (!open) return null;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !submitting) onClose();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onClose, submitting]);
 
   const isEditing = Boolean(initialVehicle?._id);
 
