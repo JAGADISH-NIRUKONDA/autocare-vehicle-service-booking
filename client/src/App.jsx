@@ -2,6 +2,7 @@ import { Car } from 'lucide-react';
 import MyJobs from './dashboards/mechanic/MyJobs';
 import OwnerDashboardLayout from './dashboards/owner/OwnerDashboardLayout';
 import CustomerPortal from './features/customer/CustomerPortal';
+import CustomerExperienceRouter from './features/admin/customer-experience/CustomerExperienceRouter';
 
 function App() {
   const jobs = window.location.pathname.match(/^\/mechanic\/jobs(?:\/([^/]+))?\/?$/);
@@ -12,6 +13,11 @@ function App() {
 
   const customer = window.location.pathname.match(/^\/customer(?:\/.*)?$/);
   if (customer) return <CustomerPortal />;
+
+  const adminCx = window.location.pathname.match(
+    /^\/admin\/(?:customers|support-tickets|complaints|reviews|notifications|campaigns)(?:\/.*)?$/
+  );
+  if (adminCx) return <CustomerExperienceRouter />;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col items-center justify-center p-6">
