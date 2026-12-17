@@ -40,6 +40,16 @@ export async function removeFavorite(centerId) {
   });
 }
 
+export async function getCenterSlots(centerId, date, packageId = '') {
+  const params = new URLSearchParams();
+  if (date) params.set('date', date);
+  if (packageId) params.set('packageId', packageId);
+  const data = await apiRequest(
+    `/api/customer/service-centers/${encodeURIComponent(centerId)}/slots?${params.toString()}`
+  );
+  return data.slots || [];
+}
+
 export function filterCentersLocally(centers, filters = {}) {
   const q = String(filters.q || '').trim().toLowerCase();
   const loc = String(filters.location || '').trim().toLowerCase();

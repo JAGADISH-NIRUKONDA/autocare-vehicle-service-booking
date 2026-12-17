@@ -6,6 +6,7 @@ import {
   listFavorites,
   addFavorite,
   removeFavorite,
+  getCenterSlots,
 } from './discoveryService.js';
 
 test('searchServiceCenters builds query params and uses credentials', async (t) => {
@@ -73,4 +74,21 @@ test('favorites service lists, adds, and removes favorite centers with credentia
   assert.equal((await listFavorites()).centers.length, 1);
   assert.deepEqual((await addFavorite('c2')).favoriteIds, ['c1', 'c2']);
   assert.deepEqual((await removeFavorite('c2')).favoriteIds, ['c1']);
+});
+
+test('getCenterSlots fetches live slot availability with credentials', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    assert.equal(opts.credentials, 'include');
+    assert.ok(url.includes('/api/customer/service-centers/c1/slots?date=2027-02-01'));
+    return Response.json({
+      slots: [
+        { time: '09:00', available: false },
+        { time: '10:30', available: true },
+      ],
+    });
+  });
+
+  const slots = await getCenterSlots('c1', '2027-02-01');
+  assert.equal(slots[0].available, false);
+  assert.equal(slots[1].available, true);
 });
