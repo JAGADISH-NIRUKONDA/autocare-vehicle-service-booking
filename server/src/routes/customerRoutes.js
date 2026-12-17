@@ -16,6 +16,11 @@ import {
   rescheduleBooking,
 } from '../controllers/customerBookingController.js';
 import { listPayments, getReceipt } from '../controllers/customerPaymentController.js';
+import {
+  createReview,
+  listOwnReviews,
+  listNotifications,
+} from '../controllers/customerReviewController.js';
 
 const router = express.Router();
 
@@ -39,5 +44,9 @@ router.patch('/bookings/:id/reschedule', rescheduleBooking);
 
 router.get('/payments', listPayments);
 router.get('/payments/:bookingId/receipt', getReceipt);
+
+router.get('/reviews', listOwnReviews);
+router.post('/reviews', createReview);
+router.get('/notifications', listNotifications);
 
 export default router;
