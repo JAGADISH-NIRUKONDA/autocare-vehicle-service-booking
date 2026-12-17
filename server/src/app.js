@@ -6,6 +6,7 @@ import ownerRoutes from './routes/ownerRoutes.js';
 import bookingRoutes from './routes/bookingRoutes.js';
 import adminCustomerRoutes from './modules/admin/customer-experience/routes/adminCustomerRoutes.js';
 import adminSupportTicketRoutes from './modules/admin/customer-experience/routes/adminSupportTicketRoutes.js';
+import adminComplaintRoutes from './modules/admin/customer-experience/routes/adminComplaintRoutes.js';
 
 const app = express();
 
@@ -23,5 +24,6 @@ app.use('/api/owner', ownerRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/admin/customers', adminCustomerRoutes);
 app.use('/api/admin/support-tickets', adminSupportTicketRoutes);
+app.use('/api/admin/complaints', adminComplaintRoutes);
 
 export default app;
