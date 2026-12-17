@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Plus, Car, AlertCircle, RefreshCw, X, CheckCircle2 } from 'lucide-react';
+import { Plus, Car, AlertCircle, RefreshCw, X, CheckCircle2, Download, CalendarPlus } from 'lucide-react';
 import CustomerLayout from '../layouts/CustomerLayout.jsx';
 import VehicleCard from '../components/VehicleCard.jsx';
 import VehicleFormModal from '../components/VehicleFormModal.jsx';
 import {
   listVehicles,
+  getVehicleServiceHistory,
+  formatVehicleHistoryCsv,
   createVehicle,
   updateVehicle,
   deleteVehicle,
 } from '../services/vehicleService.js';
 
-export default function MyVehiclesPage({ onNavigate }) {
+export default function MyVehiclesPage({ onNavigate, onBookForVehicle }) {
   const prefersReduced = useReducedMotion();
   const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -19,7 +21,38 @@ export default function MyVehiclesPage({ onNavigate }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingVehicle, setEditingVehicle] = useState(null);
   const [selectedVehicle, setSelectedVehicle] = useState(null);
+  const [vehicleHistory, setVehicleHistory] = useState(null);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [toast, setToast] = useState('');
+
+  const handleViewVehicle = async (vehicle) => {
+    setSelectedVehicle(vehicle);
+    setVehicleHistory(null);
+    setHistoryLoading(true);
+    try {
+      const data = await getVehicleServiceHistory(vehicle._id);
+      setVehicleHistory(data);
+    } catch {
+      setVehicleHistory(null);
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    if (!selectedVehicle || !vehicleHistory) return;
+    const csv = formatVehicleHistoryCsv({
+      vehicle: selectedVehicle,
+      bookings: vehicleHistory.bookings || [],
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${selectedVehicle.registrationNumber || 'vehicle'}-service-history.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   const showToast = (msg) => {
     setToast(msg);
@@ -190,7 +223,7 @@ export default function MyVehiclesPage({ onNavigate }) {
                 key={vehicle._id}
                 vehicle={vehicle}
                 index={index}
-                onView={setSelectedVehicle}
+                onView={handleViewVehicle}
                 onEdit={(item) => {
                   setEditingVehicle(item);
                   setModalOpen(true);
@@ -255,9 +288,75 @@ export default function MyVehiclesPage({ onNavigate }) {
                     </dd>
                   </div>
                 </dl>
+
+                {/* Per-Vehicle Service History */}
+                <div className="space-y-3 pt-2 border-t border-slate-100">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-[#10233F]">Service History</h3>
+                    {vehicleHistory?.bookings?.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleExportCsv}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#1769D2] hover:underline"
+                      >
+                        <Download className="h-3.5 w-3.5" /> Export CSV
+                      </button>
+                    )}
+                  </div>
+
+                  {historyLoading ? (
+                    <div className="h-16 bg-slate-100 rounded-xl animate-pulse" />
+                  ) : vehicleHistory ? (
+                    <div className="space-y-2.5">
+                      <div className="grid grid-cols-2 gap-2 text-center">
+                        <div className="rounded-xl bg-[#F4F8FD] p-2.5">
+                          <p className="text-[11px] text-slate-500">Visits</p>
+                          <p className="text-sm font-bold text-[#10233F]">
+                            {vehicleHistory.summary.totalVisits}
+                          </p>
+                        </div>
+                        <div className="rounded-xl bg-[#F4F8FD] p-2.5">
+                          <p className="text-[11px] text-slate-500">Total Spend</p>
+                          <p className="text-sm font-bold text-[#1769D2]">
+                            ${Number(vehicleHistory.summary.totalSpent || 0).toFixed(2)}
+                          </p>
+                        </div>
+                      </div>
+                      {vehicleHistory.bookings.length === 0 ? (
+                        <p className="text-xs text-slate-500">No service records for this vehicle yet.</p>
+                      ) : (
+                        <ul className="space-y-1.5 max-h-40 overflow-y-auto">
+                          {vehicleHistory.bookings.map((b) => (
+                            <li
+                              key={b._id}
+                              className="rounded-lg border border-slate-100 px-3 py-2 text-xs flex justify-between"
+                            >
+                              <div>
+                                <p className="font-semibold text-[#10233F]">{b.serviceName}</p>
+                                <p className="text-slate-500">{b.scheduledDate}</p>
+                              </div>
+                              <span className="capitalize font-semibold text-[#1769D2]">{b.status}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-500">Service history unavailable.</p>
+                  )}
+                </div>
               </div>
 
-              <div className="pt-4 border-t border-slate-100 flex gap-3">
+              <div className="pt-4 border-t border-slate-100 flex flex-wrap gap-2">
+                {onBookForVehicle && (
+                  <button
+                    type="button"
+                    onClick={() => onBookForVehicle(selectedVehicle)}
+                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#10233F] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1769D2]"
+                  >
+                    <CalendarPlus className="h-4 w-4" /> Book Service for Vehicle
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {
