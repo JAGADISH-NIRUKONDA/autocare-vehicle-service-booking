@@ -1,4 +1,4 @@
-import { ChevronRight, Search } from 'lucide-react';
+import { ChevronRight, Menu, Search } from 'lucide-react';
 import AdminNotificationButton from './AdminNotificationButton.jsx';
 import AdminProfileDropdown from './AdminProfileDropdown.jsx';
 import '../styles/admin-tokens.css';
@@ -17,6 +17,7 @@ function AdminHeader({
   onProfileClick,
   onSettingsClick,
   onSignOut,
+  onMenuClick,
 }) {
   return (
     <header
@@ -27,8 +28,22 @@ function AdminHeader({
         color: 'var(--admin-color-text-primary)',
       }}
     >
-      {/* Left: Title & Optional Breadcrumbs */}
-      <div className="min-w-0 flex-1">
+      {/* Left: Mobile Menu Button, Title & Optional Breadcrumbs */}
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <button
+          type="button"
+          onClick={onMenuClick}
+          aria-label="Open navigation menu"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors hover:bg-slate-100 lg:hidden"
+          style={{
+            borderColor: 'var(--admin-color-border)',
+            color: 'var(--admin-color-text-primary)',
+          }}
+        >
+          <Menu className="h-5 w-5" aria-hidden="true" />
+        </button>
+
+        <div className="min-w-0 flex-1">
         {breadcrumbs.length > 0 && (
           <nav aria-label="Breadcrumb" className="mb-0.5 flex items-center gap-1 text-xs">
             <ol className="flex flex-wrap items-center gap-1">
@@ -82,6 +97,7 @@ function AdminHeader({
             {title}
           </h1>
         )}
+        </div>
       </div>
 
       {/* Right: Search, Notifications, Profile */}
