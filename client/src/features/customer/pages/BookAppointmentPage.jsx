@@ -15,6 +15,7 @@ import BookingStepIndicator from '../components/BookingStepIndicator.jsx';
 import { listVehicles } from '../services/vehicleService.js';
 import { searchServiceCenters } from '../services/discoveryService.js';
 import { getServiceDetail, formatDuration, formatPrice } from '../services/serviceDetailService.js';
+import { createBooking } from '../services/bookingService.js';
 import {
   BOOKING_STEPS,
   DEFAULT_TIME_SLOTS,
@@ -137,16 +138,9 @@ export default function BookAppointmentPage({ initialDraft, onGoToVehicles, onSu
     setSubmitting(true);
     setSubmitError('');
     try {
-      if (onSubmitBooking) {
-        const booking = await onSubmitBooking(draft);
-        setSubmittedConfirmation(booking);
-      } else {
-        setSubmittedConfirmation({
-          reference: `DRAFT-${Date.now().toString().slice(-6)}`,
-          status: 'Ready for API confirmation',
-          ...draft,
-        });
-      }
+      const submitFn = onSubmitBooking || createBooking;
+      const booking = await submitFn(draft);
+      setSubmittedConfirmation(booking);
     } catch (err) {
       setSubmitError(err.message || 'Could not confirm booking.');
     } finally {
@@ -458,8 +452,18 @@ export default function BookAppointmentPage({ initialDraft, onGoToVehicles, onSu
                 <div className="space-y-4">
                   <h2 className="text-lg font-semibold text-[#10233F]">4. Review &amp; Confirm</h2>
                   {submitError && (
-                    <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700">
-                      {submitError}
+                    <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700 flex flex-wrap items-center justify-between gap-2">
+                      <span>{submitError}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSubmitError('');
+                          setStep(2);
+                        }}
+                        className="font-semibold underline hover:text-rose-900"
+                      >
+                        Choose Another Slot
+                      </button>
                     </div>
                   )}
 
