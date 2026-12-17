@@ -1,8 +1,16 @@
 import { motion, useReducedMotion } from 'framer-motion';
-import { Car, Eye, Pencil, Trash2 } from 'lucide-react';
+import { Car, Eye, Pencil, Trash2, Gauge, Calendar } from 'lucide-react';
+import { getMaintenanceBadge } from '../services/vehicleService.js';
+
+const BADGE_STYLE = {
+  overdue: 'bg-rose-50 text-rose-700 border-rose-200',
+  due_soon: 'bg-amber-50 text-amber-700 border-amber-200',
+  ok: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+};
 
 export default function VehicleCard({ vehicle, index = 0, onView, onEdit, onDelete }) {
   const prefersReduced = useReducedMotion();
+  const badge = getMaintenanceBadge(vehicle.nextServiceDueDate);
 
   return (
     <motion.article
@@ -38,6 +46,24 @@ export default function VehicleCard({ vehicle, index = 0, onView, onEdit, onDele
           <h2 className="text-lg font-semibold text-[#10233F] truncate">
             {vehicle.make} {vehicle.model}
           </h2>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {Number(vehicle.mileage || 0) > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+                <Gauge className="h-3 w-3 text-[#1769D2]" aria-hidden="true" />
+                {Number(vehicle.mileage).toLocaleString()} km
+              </span>
+            )}
+            {badge && (
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                  BADGE_STYLE[badge.tone]
+                }`}
+              >
+                <Calendar className="h-3 w-3" aria-hidden="true" />
+                {badge.label}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center gap-2 pt-2 border-t border-slate-100">

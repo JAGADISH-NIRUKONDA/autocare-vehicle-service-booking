@@ -60,6 +60,17 @@ export const formatVehicleHistoryCsv = ({ vehicle, bookings }) => {
   return [`# ${vehicle.year} ${vehicle.make} ${vehicle.model} (${vehicle.registrationNumber})`, header, ...rows].join('\n');
 };
 
+export const getMaintenanceBadge = (nextServiceDueDate, todayStr = new Date().toISOString().slice(0, 10)) => {
+  if (!nextServiceDueDate) return null;
+  const dueMs = new Date(nextServiceDueDate).getTime();
+  const todayMs = new Date(todayStr).getTime();
+  if (Number.isNaN(dueMs)) return null;
+  const days = Math.round((dueMs - todayMs) / 86400000);
+  if (days < 0) return { label: `Overdue (${Math.abs(days)}d)`, tone: 'overdue' };
+  if (days <= 14) return { label: `Due in ${days}d`, tone: 'due_soon' };
+  return { label: `Due ${nextServiceDueDate}`, tone: 'ok' };
+};
+
 export const createVehicle = async (payload) => {
   const data = await apiRequest('/api/customer/vehicles', {
     method: 'POST',
