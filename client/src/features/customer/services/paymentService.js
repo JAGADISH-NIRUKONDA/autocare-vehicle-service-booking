@@ -10,6 +10,11 @@ export async function getReceipt(bookingId) {
   return data.receipt;
 }
 
+export async function getSpendingAnalytics() {
+  const data = await apiRequest('/api/customer/analytics');
+  return data.analytics;
+}
+
 export function formatReceiptText(receipt) {
   return [
     'AUTOCARE SERVICE RECEIPT',

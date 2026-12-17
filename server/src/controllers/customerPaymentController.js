@@ -90,7 +90,59 @@ export const createCustomerPaymentController = (BookingModel = Booking) => ({
       });
     }
   },
+
+  getSpendingAnalytics: async (req, res) => {
+    try {
+      const bookings = await BookingModel.find({ customerId: req.customerId }).lean();
+      const monthlyMap = new Map();
+      const serviceMap = new Map();
+      let totalSpent = 0;
+      let totalSaved = 0;
+      let completedServices = 0;
+
+      for (const b of bookings) {
+        if (b.status === 'completed') completedServices += 1;
+        if (b.status !== 'cancelled') {
+          const amount = Number(b.priceEstimate || 0);
+          totalSpent += amount;
+          totalSaved += Number(b.discountAmount || 0);
+
+          const month = String(b.scheduledDate || '').slice(0, 7) || 'Unknown';
+          if (!monthlyMap.has(month)) monthlyMap.set(month, { month, total: 0, count: 0 });
+          const m = monthlyMap.get(month);
+          m.total += amount;
+          m.count += 1;
+
+          const svc = b.serviceName || 'General Service';
+          if (!serviceMap.has(svc)) serviceMap.set(svc, { serviceName: svc, count: 0, total: 0 });
+          const s = serviceMap.get(svc);
+          s.count += 1;
+          s.total += amount;
+        }
+      }
+
+      const monthlySpend = Array.from(monthlyMap.values()).sort((a, b) =>
+        a.month.localeCompare(b.month)
+      );
+      const serviceBreakdown = Array.from(serviceMap.values()).sort((a, b) => b.total - a.total);
+
+      return res.status(200).json({
+        analytics: {
+          totalSpent: Math.round(totalSpent * 100) / 100,
+          totalSaved: Math.round(totalSaved * 100) / 100,
+          completedServices,
+          monthlySpend,
+          serviceBreakdown,
+        },
+      });
+    } catch (error) {
+      return res.status(500).json({
+        message: 'Failed to load spending analytics.',
+        error: error.message,
+      });
+    }
+  },
 });
 
 const defaultController = createCustomerPaymentController();
-export const { listPayments, getReceipt } = defaultController;
+export const { listPayments, getReceipt, getSpendingAnalytics } = defaultController;
