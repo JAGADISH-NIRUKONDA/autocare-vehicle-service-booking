@@ -71,9 +71,28 @@ test('getServiceDetail returns approved center with packages and hides unapprove
     }),
   };
 
+  const reviews = [
+    { _id: 'r1', centerId: '507f1f77bcf86cd799439011', rating: 5, comment: 'Spotless!', createdAt: '2026-12-10' },
+    { _id: 'r2', centerId: '507f1f77bcf86cd799439011', rating: 1, comment: 'Hidden spam', createdAt: '2026-12-11' },
+  ];
+  const moderations = [
+    { reviewId: 'r1', moderationStatus: 'published', officialResponse: { text: 'Thanks!' } },
+    { reviewId: 'r2', moderationStatus: 'hidden' },
+  ];
+
   const { getServiceDetail } = createServiceDetailController({
     CenterModel: FakeCenter,
     PackageModel: FakePackage,
+    ReviewModel: {
+      find: (f) => ({
+        sort: () => ({
+          lean: async () => reviews.filter((r) => String(r.centerId) === String(f.centerId)),
+        }),
+      }),
+    },
+    ModerationModel: {
+      find: () => ({ lean: async () => moderations }),
+    },
   });
 
   // Lookup by center ID
@@ -83,6 +102,9 @@ test('getServiceDetail returns approved center with packages and hides unapprove
   assert.equal(res1.body.center.name, 'Precision Auto Spa');
   assert.equal(res1.body.center.verificationDocuments, undefined);
   assert.equal(res1.body.packages.length, 1);
+  assert.equal(res1.body.reviews.length, 1);
+  assert.equal(res1.body.reviews[0].officialResponse, 'Thanks!');
+  assert.equal(res1.body.center.rating, 5);
 
   // Lookup by package ID belonging to approved center
   const res2 = mockRes();

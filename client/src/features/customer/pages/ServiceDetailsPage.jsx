@@ -50,6 +50,7 @@ export default function ServiceDetailsPage({ serviceId, onBack, onBookPackage })
 
   const center = detail?.center;
   const packages = detail?.packages || [];
+  const reviews = detail?.reviews || [];
   const activePackage = packages.find((p) => p._id === selectedId) || packages[0] || null;
 
   return (
@@ -250,6 +251,40 @@ export default function ServiceDetailsPage({ serviceId, onBack, onBookPackage })
               })}
             </div>
           )}
+
+          {/* Verified Customer Reviews */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <h2 className="text-base font-bold text-[#10233F]">
+              Customer Reviews ({reviews.length})
+            </h2>
+            {reviews.length === 0 ? (
+              <p className="text-sm text-slate-500">No published reviews for this center yet.</p>
+            ) : (
+              <div className="space-y-3">
+                {reviews.map((rev) => (
+                  <div key={rev._id} className="rounded-xl bg-slate-50 p-4 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1">
+                        {Array.from({ length: Number(rev.rating || 0) }).map((_, idx) => (
+                          <Star key={idx} className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                        ))}
+                      </div>
+                      <span className="text-xs text-slate-400">
+                        {rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : ''}
+                      </span>
+                    </div>
+                    <p className="text-sm text-[#10233F]">{rev.comment || 'Verified service visit.'}</p>
+                    {rev.officialResponse && (
+                      <p className="text-xs text-[#1769D2] bg-blue-50 rounded-lg px-3 py-1.5 mt-1">
+                        <span className="font-semibold">Center Response: </span>
+                        {rev.officialResponse}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </motion.section>
