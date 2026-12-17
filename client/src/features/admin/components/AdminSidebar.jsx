@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   LayoutDashboard,
@@ -17,6 +18,8 @@ import {
   ChartNoAxesCombined,
   Settings,
   Car,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import '../styles/admin-tokens.css';
 
@@ -39,7 +42,23 @@ const NAV_ITEMS = [
   { label: 'Settings', path: '/admin/settings', icon: Settings },
 ];
 
-function AdminSidebar({ currentPath }) {
+function AdminSidebar({
+  currentPath,
+  collapsed: controlledCollapsed,
+  onToggleCollapse,
+}) {
+  const [internalCollapsed, setInternalCollapsed] = useState(false);
+  const isCollapsed =
+    controlledCollapsed !== undefined ? controlledCollapsed : internalCollapsed;
+
+  const handleToggle = () => {
+    if (onToggleCollapse) {
+      onToggleCollapse(!isCollapsed);
+    } else {
+      setInternalCollapsed((prev) => !prev);
+    }
+  };
+
   const activePath =
     currentPath ??
     (typeof window !== 'undefined' ? window.location.pathname : '/admin');
@@ -54,32 +73,55 @@ function AdminSidebar({ currentPath }) {
   return (
     <aside
       aria-label="Admin navigation"
-      className="admin-theme flex h-screen w-64 shrink-0 flex-col border-r"
+      className={`admin-theme flex h-screen shrink-0 flex-col overflow-hidden border-r transition-[width] duration-200 ease-in-out ${
+        isCollapsed ? 'w-20' : 'w-64'
+      }`}
       style={{
         backgroundColor: 'var(--admin-color-navy)',
         borderColor: 'rgb(255 255 255 / 0.1)',
         color: 'var(--admin-color-text-inverse)',
       }}
     >
-      {/* Brand Area */}
+      {/* Brand Area & Collapse Toggle */}
       <div
-        className="flex h-16 shrink-0 items-center gap-3 border-b px-5"
+        className={`flex h-16 shrink-0 items-center border-b ${
+          isCollapsed ? 'justify-center gap-1 px-2' : 'justify-between px-4'
+        }`}
         style={{ borderColor: 'rgb(255 255 255 / 0.1)' }}
       >
-        <div
-          className="flex h-9 w-9 items-center justify-center rounded-lg"
-          style={{ backgroundColor: 'var(--admin-color-blue)' }}
+        <div className="flex min-w-0 items-center gap-3">
+          <div
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+            style={{ backgroundColor: 'var(--admin-color-blue)' }}
+          >
+            <Car className="h-5 w-5 text-white" aria-hidden="true" />
+          </div>
+          {!isCollapsed && (
+            <div className="flex min-w-0 flex-col leading-tight">
+              <span className="truncate text-base font-bold tracking-tight text-white">
+                AutoCare
+              </span>
+              <span className="truncate text-[11px] font-medium uppercase tracking-wider text-slate-300">
+                Super Admin
+              </span>
+            </div>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={handleToggle}
+          aria-expanded={!isCollapsed}
+          aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
         >
-          <Car className="h-5 w-5 text-white" aria-hidden="true" />
-        </div>
-        <div className="flex flex-col leading-tight">
-          <span className="text-base font-bold tracking-tight text-white">
-            AutoCare
-          </span>
-          <span className="text-[11px] font-medium uppercase tracking-wider text-slate-300">
-            Super Admin
-          </span>
-        </div>
+          {isCollapsed ? (
+            <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+          )}
+        </button>
       </div>
 
       {/* Scrollable Navigation */}
@@ -94,11 +136,15 @@ function AdminSidebar({ currentPath }) {
                 <motion.a
                   href={item.path}
                   aria-current={active ? 'page' : undefined}
-                  whileHover={{ x: 2 }}
+                  aria-label={isCollapsed ? item.label : undefined}
+                  title={isCollapsed ? item.label : undefined}
+                  whileHover={isCollapsed ? undefined : { x: 2 }}
                   transition={{ duration: 0.15 }}
-                  className={`group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                  className={`group relative flex items-center rounded-lg py-2.5 text-sm font-medium transition-all duration-150 ${
+                    isCollapsed ? 'justify-center px-2' : 'gap-3 px-3'
+                  } ${
                     active
-                      ? 'text-white shadow-sm'
+                      ? 'font-semibold text-white shadow-sm'
                       : 'text-slate-300 hover:bg-white/10 hover:text-white'
                   }`}
                   style={
@@ -116,7 +162,9 @@ function AdminSidebar({ currentPath }) {
                     }`}
                     aria-hidden="true"
                   />
-                  <span className="truncate">{item.label}</span>
+                  {!isCollapsed && (
+                    <span className="truncate">{item.label}</span>
+                  )}
                 </motion.a>
               </li>
             );
