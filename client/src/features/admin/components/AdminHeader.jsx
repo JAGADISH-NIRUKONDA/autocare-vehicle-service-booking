@@ -1,4 +1,5 @@
-import { Bell, ChevronRight, Search, User } from 'lucide-react';
+import { Bell, ChevronRight, Search } from 'lucide-react';
+import AdminProfileDropdown from './AdminProfileDropdown.jsx';
 import '../styles/admin-tokens.css';
 
 function AdminHeader({
@@ -10,8 +11,11 @@ function AdminHeader({
   hasUnreadNotifications = false,
   onNotificationClick,
   adminName = '',
+  adminRole = '',
   adminAvatarUrl = '',
   onProfileClick,
+  onSettingsClick,
+  onSignOut,
 }) {
   return (
     <header
@@ -128,37 +132,15 @@ function AdminHeader({
           )}
         </button>
 
-        {/* Admin Profile Control */}
-        <button
-          type="button"
-          onClick={onProfileClick}
-          aria-label={adminName ? `Admin profile: ${adminName}` : 'Admin profile'}
-          className="flex items-center gap-2.5 rounded-lg border px-2.5 py-1.5 text-sm font-medium transition-colors hover:bg-slate-100"
-          style={{
-            borderColor: 'var(--admin-color-border)',
-            color: 'var(--admin-color-text-primary)',
-          }}
-        >
-          {adminAvatarUrl ? (
-            <img
-              src={adminAvatarUrl}
-              alt={adminName || 'Admin avatar'}
-              className="h-6 w-6 rounded-full object-cover"
-            />
-          ) : (
-            <span
-              className="flex h-6 w-6 items-center justify-center rounded-full text-white"
-              style={{ backgroundColor: 'var(--admin-color-navy)' }}
-            >
-              <User className="h-3.5 w-3.5" aria-hidden="true" />
-            </span>
-          )}
-          {adminName && (
-            <span className="hidden max-w-32 truncate md:inline">
-              {adminName}
-            </span>
-          )}
-        </button>
+        {/* Admin Profile Dropdown */}
+        <AdminProfileDropdown
+          adminName={adminName}
+          adminRole={adminRole}
+          adminAvatarUrl={adminAvatarUrl}
+          onProfileClick={onProfileClick}
+          onSettingsClick={onSettingsClick}
+          onSignOut={onSignOut}
+        />
       </div>
     </header>
   );
