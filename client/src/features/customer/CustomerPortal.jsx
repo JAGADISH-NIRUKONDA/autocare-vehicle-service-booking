@@ -8,6 +8,7 @@ import BookAppointmentPage from './pages/BookAppointmentPage.jsx';
 import MyBookingsPage from './pages/MyBookingsPage.jsx';
 import TrackServicePage from './pages/TrackServicePage.jsx';
 import PaymentsAndReviewsPage from './pages/PaymentsAndReviewsPage.jsx';
+import HelpSupportPage from './pages/HelpSupportPage.jsx';
 import ProfileSettingsPage from './pages/ProfileSettingsPage.jsx';
 import ReviewSection from './components/ReviewSection.jsx';
 
@@ -26,6 +27,7 @@ const parseLocation = (pathname) => {
   if (pathname.startsWith('/customer/bookings')) return { key: 'bookings', serviceId: '' };
   if (pathname.startsWith('/customer/track')) return { key: 'track', serviceId: '' };
   if (pathname.startsWith('/customer/payments')) return { key: 'payments', serviceId: '' };
+  if (pathname.startsWith('/customer/support')) return { key: 'support', serviceId: '' };
   if (pathname.startsWith('/customer/profile')) return { key: 'profile', serviceId: '' };
   return { key: 'overview', serviceId: '' };
 };
@@ -122,6 +124,14 @@ export default function CustomerPortal() {
     return (
       <CustomerLayout activeKey="payments" onNavigate={navigate}>
         <PaymentsAndReviewsPage reviewSection={<ReviewSection />} />
+      </CustomerLayout>
+    );
+  }
+
+  if (route.key === 'support') {
+    return (
+      <CustomerLayout activeKey="support" onNavigate={navigate}>
+        <HelpSupportPage />
       </CustomerLayout>
     );
   }
