@@ -6,6 +6,7 @@ import ServiceDetailsPage from './pages/ServiceDetailsPage.jsx';
 import BookAppointmentPage from './pages/BookAppointmentPage.jsx';
 import MyBookingsPage from './pages/MyBookingsPage.jsx';
 import TrackServicePage from './pages/TrackServicePage.jsx';
+import PaymentsAndReviewsPage from './pages/PaymentsAndReviewsPage.jsx';
 
 const parseLocation = (pathname) => {
   const detailMatch = pathname.match(/^\/customer\/services\/([^/]+)\/?$/);
@@ -105,6 +106,14 @@ export default function CustomerPortal() {
           initialBookingId={route.bookingId}
           onBookNew={() => navigate('book', '/customer/book')}
         />
+      </CustomerLayout>
+    );
+  }
+
+  if (route.key === 'payments') {
+    return (
+      <CustomerLayout activeKey="payments" onNavigate={navigate}>
+        <PaymentsAndReviewsPage />
       </CustomerLayout>
     );
   }

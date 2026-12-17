@@ -15,6 +15,7 @@ import {
   cancelBooking,
   rescheduleBooking,
 } from '../controllers/customerBookingController.js';
+import { listPayments, getReceipt } from '../controllers/customerPaymentController.js';
 
 const router = express.Router();
 
@@ -35,5 +36,8 @@ router.get('/bookings', listOwnBookings);
 router.get('/bookings/:id', getBookingById);
 router.patch('/bookings/:id/cancel', cancelBooking);
 router.patch('/bookings/:id/reschedule', rescheduleBooking);
+
+router.get('/payments', listPayments);
+router.get('/payments/:bookingId/receipt', getReceipt);
 
 export default router;
