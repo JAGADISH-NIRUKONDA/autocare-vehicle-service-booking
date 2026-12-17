@@ -3,6 +3,7 @@ import CustomerManagementPage from './pages/CustomerManagementPage.jsx';
 import CustomerSupportPage from './pages/CustomerSupportPage.jsx';
 import ComplaintsManagementPage from './pages/ComplaintsManagementPage.jsx';
 import ReviewsManagementPage from './pages/ReviewsManagementPage.jsx';
+import NotificationsDashboardPage from './pages/NotificationsDashboardPage.jsx';
 
 const resolveSection = (pathname) => {
   if (pathname.startsWith('/admin/support-tickets')) return 'support-tickets';
@@ -41,6 +42,8 @@ export default function CustomerExperienceRouter() {
         <ComplaintsManagementPage />
       ) : section === 'reviews' ? (
         <ReviewsManagementPage />
+      ) : section === 'notifications' ? (
+        <NotificationsDashboardPage />
       ) : (
         <CustomerManagementPage />
       )}
