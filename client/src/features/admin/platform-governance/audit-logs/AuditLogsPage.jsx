@@ -3,7 +3,9 @@ import {
   AlertCircle,
   ChevronLeft,
   ChevronRight,
+  Filter,
   RefreshCw,
+  RotateCcw,
   Shield,
 } from 'lucide-react';
 import AdminEmptyState from '../../components/AdminEmptyState.jsx';
@@ -25,6 +27,22 @@ function formatTimestamp(value) {
   return date.toLocaleString();
 }
 
+function getTodayString() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+const EMPTY_FILTERS = {
+  dateFrom: '',
+  dateTo: '',
+  actor: '',
+  category: '',
+  action: '',
+};
+
 function AuditLogsPage() {
   const [logs, setLogs] = useState([]);
   const [pagination, setPagination] = useState({
@@ -34,10 +52,15 @@ function AuditLogsPage() {
     totalPages: 0,
   });
   const [page, setPage] = useState(1);
+  const [draftFilters, setDraftFilters] = useState(EMPTY_FILTERS);
+  const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
+  const [filterError, setFilterError] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const fetchAuditLogs = useCallback(async (targetPage) => {
+  const todayStr = getTodayString();
+
+  const fetchAuditLogs = useCallback(async (targetPage, filters) => {
     setLoading(true);
     setError('');
 
@@ -46,6 +69,12 @@ function AuditLogsPage() {
         page: String(targetPage),
         limit: '20',
       });
+      if (filters.dateFrom) params.set('dateFrom', filters.dateFrom);
+      if (filters.dateTo) params.set('dateTo', filters.dateTo);
+      if (filters.actor.trim()) params.set('actor', filters.actor.trim());
+      if (filters.category.trim()) params.set('category', filters.category.trim());
+      if (filters.action.trim()) params.set('action', filters.action.trim());
+
       const response = await fetch(`/api/admin/audit-logs?${params.toString()}`, {
         credentials: 'include',
       });
@@ -67,13 +96,38 @@ function AuditLogsPage() {
   }, []);
 
   useEffect(() => {
-    fetchAuditLogs(page);
-  }, [fetchAuditLogs, page]);
+    fetchAuditLogs(page, appliedFilters);
+  }, [fetchAuditLogs, page, appliedFilters]);
+
+  const handleApplyFilters = (e) => {
+    e.preventDefault();
+    const { dateFrom, dateTo } = draftFilters;
+
+    if ((dateFrom && dateFrom > todayStr) || (dateTo && dateTo > todayStr)) {
+      setFilterError('Future dates are not allowed.');
+      return;
+    }
+    if (dateFrom && dateTo && dateTo < dateFrom) {
+      setFilterError('End date cannot be earlier than start date.');
+      return;
+    }
+
+    setFilterError('');
+    setPage(1);
+    setAppliedFilters({ ...draftFilters });
+  };
+
+  const handleResetFilters = () => {
+    setFilterError('');
+    setDraftFilters(EMPTY_FILTERS);
+    setPage(1);
+    setAppliedFilters(EMPTY_FILTERS);
+  };
 
   const refreshButton = (
     <button
       type="button"
-      onClick={() => fetchAuditLogs(page)}
+      onClick={() => fetchAuditLogs(page, appliedFilters)}
       disabled={loading}
       className="inline-flex h-9 items-center gap-2 rounded-lg border px-3.5 text-sm font-medium transition-colors hover:bg-slate-100 disabled:opacity-50"
       style={{
@@ -97,6 +151,182 @@ function AuditLogsPage() {
         subtitle="Review recorded administrative actions across the AutoCare platform."
         action={refreshButton}
       />
+
+      {/* Advanced Filters */}
+      <form
+        onSubmit={handleApplyFilters}
+        aria-label="Audit log filters"
+        className="mb-6 rounded-xl border p-4"
+        style={{
+          backgroundColor: 'var(--admin-color-surface)',
+          borderColor: 'var(--admin-color-border)',
+          boxShadow: 'var(--admin-shadow-sm)',
+        }}
+      >
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="audit-date-from"
+              className="text-xs font-medium"
+              style={{ color: 'var(--admin-color-text-secondary)' }}
+            >
+              Start date
+            </label>
+            <input
+              id="audit-date-from"
+              type="date"
+              max={todayStr}
+              value={draftFilters.dateFrom}
+              onChange={(e) => {
+                setDraftFilters((f) => ({ ...f, dateFrom: e.target.value }));
+                setFilterError('');
+              }}
+              className="h-9 rounded-lg border px-2.5 text-xs outline-none focus:ring-2"
+              style={{
+                backgroundColor: 'var(--admin-color-bg)',
+                borderColor: 'var(--admin-color-border)',
+                color: 'var(--admin-color-text-primary)',
+              }}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="audit-date-to"
+              className="text-xs font-medium"
+              style={{ color: 'var(--admin-color-text-secondary)' }}
+            >
+              End date
+            </label>
+            <input
+              id="audit-date-to"
+              type="date"
+              max={todayStr}
+              value={draftFilters.dateTo}
+              onChange={(e) => {
+                setDraftFilters((f) => ({ ...f, dateTo: e.target.value }));
+                setFilterError('');
+              }}
+              className="h-9 rounded-lg border px-2.5 text-xs outline-none focus:ring-2"
+              style={{
+                backgroundColor: 'var(--admin-color-bg)',
+                borderColor: 'var(--admin-color-border)',
+                color: 'var(--admin-color-text-primary)',
+              }}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="audit-actor"
+              className="text-xs font-medium"
+              style={{ color: 'var(--admin-color-text-secondary)' }}
+            >
+              Actor ID
+            </label>
+            <input
+              id="audit-actor"
+              type="text"
+              placeholder="Actor ID..."
+              value={draftFilters.actor}
+              onChange={(e) =>
+                setDraftFilters((f) => ({ ...f, actor: e.target.value }))
+              }
+              className="h-9 rounded-lg border px-2.5 text-xs outline-none focus:ring-2"
+              style={{
+                backgroundColor: 'var(--admin-color-bg)',
+                borderColor: 'var(--admin-color-border)',
+                color: 'var(--admin-color-text-primary)',
+              }}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="audit-category"
+              className="text-xs font-medium"
+              style={{ color: 'var(--admin-color-text-secondary)' }}
+            >
+              Category
+            </label>
+            <input
+              id="audit-category"
+              type="text"
+              placeholder="e.g. governance"
+              value={draftFilters.category}
+              onChange={(e) =>
+                setDraftFilters((f) => ({ ...f, category: e.target.value }))
+              }
+              className="h-9 rounded-lg border px-2.5 text-xs outline-none focus:ring-2"
+              style={{
+                backgroundColor: 'var(--admin-color-bg)',
+                borderColor: 'var(--admin-color-border)',
+                color: 'var(--admin-color-text-primary)',
+              }}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="audit-action"
+              className="text-xs font-medium"
+              style={{ color: 'var(--admin-color-text-secondary)' }}
+            >
+              Action
+            </label>
+            <input
+              id="audit-action"
+              type="text"
+              placeholder="e.g. approve_center"
+              value={draftFilters.action}
+              onChange={(e) =>
+                setDraftFilters((f) => ({ ...f, action: e.target.value }))
+              }
+              className="h-9 rounded-lg border px-2.5 text-xs outline-none focus:ring-2"
+              style={{
+                backgroundColor: 'var(--admin-color-bg)',
+                borderColor: 'var(--admin-color-border)',
+                color: 'var(--admin-color-text-primary)',
+              }}
+            />
+          </div>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <button
+              type="submit"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-white transition-colors hover:opacity-95"
+              style={{ backgroundColor: 'var(--admin-color-blue)' }}
+            >
+              <Filter className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Apply Filters</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors hover:bg-slate-100"
+              style={{
+                borderColor: 'var(--admin-color-border)',
+                color: 'var(--admin-color-text-primary)',
+              }}
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Reset Filters</span>
+            </button>
+          </div>
+        </div>
+
+        {filterError && (
+          <p
+            role="alert"
+            className="mt-2 text-xs font-medium"
+            style={{ color: 'var(--admin-color-danger)' }}
+          >
+            {filterError}
+          </p>
+        )}
+      </form>
 
       {loading ? (
         <AdminLoadingState label="Loading audit logs..." size="medium" />

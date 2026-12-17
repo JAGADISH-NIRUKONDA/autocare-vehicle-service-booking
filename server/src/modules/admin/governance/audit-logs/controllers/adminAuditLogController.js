@@ -24,6 +24,7 @@ export const listAuditLogs = async (req, res) => {
       dateTo,
       actor,
       category,
+      action,
     } = req.query;
 
     const page = Number.parseInt(rawPage, 10);
@@ -69,6 +70,9 @@ export const listAuditLogs = async (req, res) => {
     }
     if (category) {
       filter.category = String(category).trim();
+    }
+    if (action) {
+      filter.action = String(action).trim();
     }
 
     const skip = (page - 1) * limit;
