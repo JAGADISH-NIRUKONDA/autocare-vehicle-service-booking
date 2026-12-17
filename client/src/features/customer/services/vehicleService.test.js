@@ -6,6 +6,7 @@ import {
   getVehicleReminders,
   getVehicleServiceHistory,
   formatVehicleHistoryCsv,
+  getMaintenanceBadge,
   createVehicle,
   updateVehicle,
   deleteVehicle,
@@ -79,6 +80,11 @@ test('vehicleService performs CRUD calls and loads reminders with credentials', 
   const csv = formatVehicleHistoryCsv(history);
   assert.ok(csv.includes('Honda Civic'));
   assert.ok(csv.includes('55.00'));
+
+  assert.equal(getMaintenanceBadge('2026-12-10', '2026-12-17').tone, 'overdue');
+  assert.equal(getMaintenanceBadge('2026-12-22', '2026-12-17').tone, 'due_soon');
+  assert.equal(getMaintenanceBadge('2027-02-01', '2026-12-17').tone, 'ok');
+  assert.equal(getMaintenanceBadge('', '2026-12-17'), null);
 
   const created = await createVehicle({ make: 'Ford', model: 'Focus', year: 2021, registrationNumber: 'CD34' });
   assert.equal(created._id, 'v2');
