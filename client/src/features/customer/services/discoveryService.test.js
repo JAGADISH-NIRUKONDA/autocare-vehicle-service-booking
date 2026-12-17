@@ -7,6 +7,7 @@ import {
   addFavorite,
   removeFavorite,
   getCenterSlots,
+  sortCenters,
 } from './discoveryService.js';
 
 test('searchServiceCenters builds query params and uses credentials', async (t) => {
@@ -91,4 +92,14 @@ test('getCenterSlots fetches live slot availability with credentials', async (t)
   const slots = await getCenterSlots('c1', '2027-02-01');
   assert.equal(slots[0].available, false);
   assert.equal(slots[1].available, true);
+});
+
+test('sortCenters sorts centers by rating, name, and availability', () => {
+  const items = [
+    { _id: '1', name: 'Zeta Wash', rating: 4.9, isAvailable: false },
+    { _id: '2', name: 'Alpha Care', rating: 4.3, isAvailable: true },
+  ];
+  assert.equal(sortCenters(items, 'rating')[0]._id, '1');
+  assert.equal(sortCenters(items, 'name')[0]._id, '2');
+  assert.equal(sortCenters(items, 'availability')[0]._id, '2');
 });

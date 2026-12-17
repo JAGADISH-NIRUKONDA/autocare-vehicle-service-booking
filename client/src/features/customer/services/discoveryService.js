@@ -50,6 +50,22 @@ export async function getCenterSlots(centerId, date, packageId = '') {
   return data.slots || [];
 }
 
+export function sortCenters(centers = [], sortBy = 'rating') {
+  const list = [...centers];
+  if (sortBy === 'name') {
+    return list.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+  }
+  if (sortBy === 'availability') {
+    return list.sort((a, b) => {
+      const aAvail = a.isAvailable !== false ? 1 : 0;
+      const bAvail = b.isAvailable !== false ? 1 : 0;
+      if (bAvail !== aAvail) return bAvail - aAvail;
+      return Number(b.rating || 0) - Number(a.rating || 0);
+    });
+  }
+  return list.sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0));
+}
+
 export function filterCentersLocally(centers, filters = {}) {
   const q = String(filters.q || '').trim().toLowerCase();
   const loc = String(filters.location || '').trim().toLowerCase();
