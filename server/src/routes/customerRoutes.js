@@ -34,6 +34,11 @@ import {
   listMyComplaints,
   createMyComplaint,
 } from '../controllers/customerSupportController.js';
+import {
+  listFavorites,
+  addFavorite,
+  removeFavorite,
+} from '../controllers/customerFavoriteController.js';
 
 const router = express.Router();
 
@@ -72,5 +77,9 @@ router.post('/support-tickets', createMyTicket);
 router.post('/support-tickets/:id/messages', replyToMyTicket);
 router.get('/complaints', listMyComplaints);
 router.post('/complaints', createMyComplaint);
+
+router.get('/favorites', listFavorites);
+router.post('/favorites/:centerId', addFavorite);
+router.delete('/favorites/:centerId', removeFavorite);
 
 export default router;

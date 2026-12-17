@@ -17,6 +17,7 @@ import {
   listNotifications,
 } from '../services/customerPortalService.js';
 import { listActiveOffers } from '../services/offerService.js';
+import { listFavorites } from '../services/discoveryService.js';
 
 export default function OverviewPage({ onNavigate }) {
   const prefersReduced = useReducedMotion();
@@ -26,6 +27,7 @@ export default function OverviewPage({ onNavigate }) {
   const [notifications, setNotifications] = useState([]);
   const [offers, setOffers] = useState([]);
   const [reminders, setReminders] = useState([]);
+  const [favoriteCenters, setFavoriteCenters] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -33,13 +35,14 @@ export default function OverviewPage({ onNavigate }) {
     setLoading(true);
     setError('');
     try {
-      const [prof, vehs, bks, notifs, offerList, reminderList] = await Promise.all([
+      const [prof, vehs, bks, notifs, offerList, reminderList, favData] = await Promise.all([
         getCustomerProfile(),
         listVehicles(),
         listBookings('all'),
         listNotifications(),
         listActiveOffers().catch(() => []),
         getVehicleReminders().catch(() => []),
+        listFavorites().catch(() => ({ centers: [] })),
       ]);
       setProfile(prof);
       setVehicles(vehs);
@@ -47,6 +50,7 @@ export default function OverviewPage({ onNavigate }) {
       setNotifications(notifs);
       setOffers(offerList);
       setReminders(reminderList);
+      setFavoriteCenters(favData.centers || []);
     } catch (err) {
       setError(err.message || 'Unable to load dashboard overview.');
     } finally {
@@ -243,6 +247,29 @@ export default function OverviewPage({ onNavigate }) {
               >
                 Book With Offer
               </button>
+            </div>
+          )}
+
+          {/* Favorite Centers Quick-Book */}
+          {favoriteCenters.length > 0 && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+              <h2 className="text-sm font-bold text-[#10233F]">Saved Favorite Service Centers</h2>
+              <div className="flex flex-wrap gap-2.5">
+                {favoriteCenters.map((center) => (
+                  <button
+                    key={center._id}
+                    type="button"
+                    onClick={() =>
+                      onNavigate('service-detail', `/customer/services/${center._id}`, {
+                        serviceId: center._id,
+                      })
+                    }
+                    className="rounded-xl border border-slate-200 bg-[#F4F8FD] px-3.5 py-2 text-xs font-semibold text-[#10233F] hover:border-[#1769D2] hover:text-[#1769D2]"
+                  >
+                    {center.name} {center.address?.city ? `• ${center.address.city}` : ''}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 

@@ -1,7 +1,13 @@
 import { motion, useReducedMotion } from 'framer-motion';
-import { MapPin, Star, Phone, ArrowRight, CheckCircle2, Clock } from 'lucide-react';
+import { MapPin, Star, Phone, ArrowRight, CheckCircle2, Clock, Heart } from 'lucide-react';
 
-export default function ServiceCenterCard({ center, index = 0, onSelect }) {
+export default function ServiceCenterCard({
+  center,
+  index = 0,
+  isFavorite = false,
+  onToggleFavorite,
+  onSelect,
+}) {
   const prefersReduced = useReducedMotion();
   const cityState = [center.address?.city, center.address?.state].filter(Boolean).join(', ');
   const available = center.isAvailable !== false;
@@ -25,10 +31,26 @@ export default function ServiceCenterCard({ center, index = 0, onSelect }) {
               </p>
             )}
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-1 text-xs font-semibold text-amber-700 shrink-0">
-            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
-            {Number(center.rating || 4.5).toFixed(1)}
-          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onToggleFavorite && (
+              <button
+                type="button"
+                onClick={() => onToggleFavorite(center)}
+                aria-label={isFavorite ? `Remove ${center.name} from favorites` : `Save ${center.name} to favorites`}
+                className={`rounded-full p-1.5 border transition-colors ${
+                  isFavorite
+                    ? 'bg-rose-50 border-rose-200 text-rose-600'
+                    : 'bg-slate-50 border-slate-200 text-slate-400 hover:text-rose-500'
+                }`}
+              >
+                <Heart className={`h-3.5 w-3.5 ${isFavorite ? 'fill-rose-500' : ''}`} />
+              </button>
+            )}
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-1 text-xs font-semibold text-amber-700">
+              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
+              {Number(center.rating || 4.5).toFixed(1)}
+            </span>
+          </div>
         </div>
 
         <p className="text-sm text-slate-600 line-clamp-2">

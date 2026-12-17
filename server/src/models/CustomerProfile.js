@@ -25,6 +25,7 @@ const customerProfileSchema = new mongoose.Schema(
       bookingReminders: { type: Boolean, default: true },
     },
     addresses: { type: [savedAddressSchema], default: [] },
+    favoriteCenterIds: { type: [String], default: [] },
   },
   { timestamps: true }
 );
