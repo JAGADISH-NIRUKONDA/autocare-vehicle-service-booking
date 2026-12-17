@@ -28,6 +28,10 @@ test('customer payments and receipts enforce ownership and payment state rules',
       paymentReference: 'TXN-998811',
       centerId: { name: 'Apex Care' },
       vehicleId: { year: 2023, make: 'Toyota', model: 'Camry', registrationNumber: 'TX100' },
+      statusHistory: [],
+      async save() {
+        return this;
+      },
     },
     {
       _id: '507f1f77bcf86cd799439012',
@@ -38,6 +42,10 @@ test('customer payments and receipts enforce ownership and payment state rules',
       status: 'pending',
       paymentState: 'unpaid',
       paymentReference: '',
+      statusHistory: [],
+      async save() {
+        return this;
+      },
     },
   ];
 
@@ -47,10 +55,14 @@ test('customer payments and receipts enforce ownership and payment state rules',
         lean: async () => bookings.filter((b) => b.customerId === filter.customerId),
       }),
     }),
-    findOne: (filter) => ({
-      lean: async () =>
-        bookings.find((b) => b._id === filter._id && b.customerId === filter.customerId) || null,
-    }),
+    findOne: (filter) => {
+      const found =
+        bookings.find((b) => b._id === filter._id && b.customerId === filter.customerId) || null;
+      return {
+        lean: async () => found,
+        then: (resolve) => resolve(found),
+      };
+    },
   };
 
   const ctrl = createCustomerPaymentController(FakeBooking);
@@ -86,4 +98,22 @@ test('customer payments and receipts enforce ownership and payment state rules',
   assert.equal(paidRes.statusCode, 200);
   assert.equal(paidRes.body.receipt.transactionReference, 'TXN-998811');
   assert.equal(paidRes.body.receipt.amount, 149);
+
+  // Pay unpaid booking -> 200
+  const payRes = mockRes();
+  await ctrl.payBooking(
+    { customerId: 'cust-1', params: { bookingId: '507f1f77bcf86cd799439012' }, body: { method: 'upi' } },
+    payRes
+  );
+  assert.equal(payRes.statusCode, 200);
+  assert.equal(payRes.body.booking.paymentState, 'paid');
+  assert.ok(payRes.body.paymentReference.startsWith('TXN-UPI-'));
+
+  // Re-paying already paid booking -> 409
+  const repayRes = mockRes();
+  await ctrl.payBooking(
+    { customerId: 'cust-1', params: { bookingId: '507f1f77bcf86cd799439012' }, body: { method: 'card' } },
+    repayRes
+  );
+  assert.equal(repayRes.statusCode, 409);
 });

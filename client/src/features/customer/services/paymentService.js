@@ -15,6 +15,13 @@ export async function getSpendingAnalytics() {
   return data.analytics;
 }
 
+export async function payBooking(bookingId, method = 'card') {
+  return apiRequest(`/api/customer/payments/${encodeURIComponent(bookingId)}/pay`, {
+    method: 'POST',
+    body: JSON.stringify({ method }),
+  });
+}
+
 export function formatReceiptText(receipt) {
   return [
     'AUTOCARE SERVICE RECEIPT',

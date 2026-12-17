@@ -125,14 +125,18 @@ export const createCustomerPaymentController = (BookingModel = Booking) => ({
         a.month.localeCompare(b.month)
       );
       const serviceBreakdown = Array.from(serviceMap.values()).sort((a, b) => b.total - a.total);
+      const roundedSpent = Math.round(totalSpent * 100) / 100;
+      const points = Math.floor(roundedSpent);
+      const tier = points >= 500 ? 'Platinum' : points >= 200 ? 'Gold' : 'Silver';
 
       return res.status(200).json({
         analytics: {
-          totalSpent: Math.round(totalSpent * 100) / 100,
+          totalSpent: roundedSpent,
           totalSaved: Math.round(totalSaved * 100) / 100,
           completedServices,
           monthlySpend,
           serviceBreakdown,
+          loyalty: { points, tier },
         },
       });
     } catch (error) {
@@ -142,7 +146,52 @@ export const createCustomerPaymentController = (BookingModel = Booking) => ({
       });
     }
   },
+
+  payBooking: async (req, res) => {
+    try {
+      const { bookingId } = req.params;
+      const method = String(req.body?.method || 'card').trim().toLowerCase();
+      if (!['card', 'upi', 'wallet'].includes(method)) {
+        return res.status(400).json({ message: "Payment method must be 'card', 'upi', or 'wallet'." });
+      }
+
+      const booking = await BookingModel.findOne({ _id: bookingId, customerId: req.customerId });
+      if (!booking) {
+        return res.status(404).json({ message: 'Booking not found.' });
+      }
+      if (booking.status === 'cancelled') {
+        return res.status(409).json({ message: 'Cancelled bookings cannot be paid.' });
+      }
+      if (booking.paymentState === 'paid') {
+        return res.status(409).json({ message: 'Booking is already paid.' });
+      }
+
+      const ref = `TXN-${method.toUpperCase()}-${Date.now().toString().slice(-6)}`;
+      booking.paymentState = 'paid';
+      booking.paymentReference = ref;
+      booking.statusHistory = [
+        ...(booking.statusHistory || []),
+        {
+          status: booking.status,
+          note: `Payment completed via ${method.toUpperCase()} (${ref}).`,
+          updatedBy: 'customer',
+          timestamp: new Date(),
+        },
+      ];
+      await booking.save();
+
+      return res.status(200).json({ booking, paymentReference: ref });
+    } catch (error) {
+      if (error?.name === 'CastError') {
+        return res.status(400).json({ message: 'Invalid booking ID.' });
+      }
+      return res.status(500).json({
+        message: 'Failed to process payment.',
+        error: error.message,
+      });
+    }
+  },
 });
 
 const defaultController = createCustomerPaymentController();
-export const { listPayments, getReceipt, getSpendingAnalytics } = defaultController;
+export const { listPayments, getReceipt, getSpendingAnalytics, payBooking } = defaultController;

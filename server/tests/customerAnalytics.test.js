@@ -58,6 +58,8 @@ test('getSpendingAnalytics aggregates monthly spend, promo savings, and excludes
   assert.equal(res.body.analytics.totalSpent, 140);
   assert.equal(res.body.analytics.totalSaved, 20);
   assert.equal(res.body.analytics.completedServices, 1);
+  assert.equal(res.body.analytics.loyalty.points, 140);
+  assert.equal(res.body.analytics.loyalty.tier, 'Silver');
   assert.equal(res.body.analytics.monthlySpend.length, 2);
   assert.equal(res.body.analytics.serviceBreakdown.length, 2);
 });
