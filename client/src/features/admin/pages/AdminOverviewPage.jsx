@@ -1,5 +1,7 @@
 import { CalendarCheck, CreditCard, MapPin, Users } from 'lucide-react';
 import AdminKpiCard from '../components/AdminKpiCard.jsx';
+import { useState } from 'react';
+import AdminDateRangeFilter from '../components/AdminDateRangeFilter.jsx';
 import AdminPageContainer from '../components/AdminPageContainer.jsx';
 import AdminPageTitle from '../components/AdminPageTitle.jsx';
 import BookingStatusDistribution from '../components/BookingStatusDistribution.jsx';
@@ -22,6 +24,8 @@ const SECTION_STYLE = {
 };
 
 function AdminOverviewPage() {
+  const [dateRange, setDateRange] = useState(null);
+
   return (
     <AdminPageContainer>
       <AdminPageTitle
@@ -30,6 +34,7 @@ function AdminOverviewPage() {
       />
 
       <div className="space-y-6">
+        <AdminDateRangeFilter value={dateRange} onChange={setDateRange} />
         {/* KPI Cards Section */}
         <section aria-labelledby="overview-kpi-heading">
           <h2 id="overview-kpi-heading" className="sr-only">
@@ -52,18 +57,18 @@ function AdminOverviewPage() {
 
         {/* Analytics Grid */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <BookingTrendsChart />
-          <BookingStatusDistribution />
+          <BookingTrendsChart dateRange={dateRange} />
+          <BookingStatusDistribution dateRange={dateRange} />
         </div>
 
         {/* Customer Growth Trend Chart */}
-        <CustomerGrowthChart />
+        <CustomerGrowthChart dateRange={dateRange} />
 
         {/* Pending Approvals Summary */}
-        <PendingApprovalsSummary />
+        <PendingApprovalsSummary dateRange={dateRange} />
 
         {/* Top Performing Service Centers */}
-        <TopPerformingCenters />
+        <TopPerformingCenters dateRange={dateRange} />
 
         {/* Recent Activity Section */}
         <section
