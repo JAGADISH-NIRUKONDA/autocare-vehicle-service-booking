@@ -16,6 +16,7 @@ import {
   payBooking,
   formatReceiptText,
 } from '../services/paymentService.js';
+import { getCustomerProfile } from '../services/customerPortalService.js';
 import { formatPrice } from '../services/serviceDetailService.js';
 
 const PAYMENT_BADGE = {
@@ -33,6 +34,7 @@ export default function PaymentsAndReviewsPage({ reviewSection = null }) {
   const [receipt, setReceipt] = useState(null);
   const [receiptError, setReceiptError] = useState('');
   const [checkoutItem, setCheckoutItem] = useState(null);
+  const [savedMethods, setSavedMethods] = useState([]);
   const [paymentMethod, setPaymentMethod] = useState('card');
   const [paying, setPaying] = useState(false);
 
@@ -40,12 +42,17 @@ export default function PaymentsAndReviewsPage({ reviewSection = null }) {
     setLoading(true);
     setError('');
     try {
-      const [items, stats] = await Promise.all([
+      const [items, stats, prof] = await Promise.all([
         listPayments(),
         getSpendingAnalytics().catch(() => null),
+        getCustomerProfile().catch(() => null),
       ]);
       setPayments(items);
       setAnalytics(stats);
+      const methods = Array.isArray(prof?.savedPaymentMethods) ? prof.savedPaymentMethods : [];
+      setSavedMethods(methods);
+      const def = methods.find((m) => m.isDefault) || methods[0];
+      if (def?.type) setPaymentMethod(def.type);
     } catch (err) {
       setError(err.message || 'Unable to load payment records.');
     } finally {
@@ -345,6 +352,27 @@ export default function PaymentsAndReviewsPage({ reviewSection = null }) {
               <p className="text-lg font-bold text-[#1769D2] pt-1">{formatPrice(checkoutItem.amount)}</p>
             </div>
             <div>
+              {savedMethods.length > 0 && (
+                <div className="mb-3 space-y-1.5">
+                  <p className="text-xs font-semibold text-slate-500">Saved Methods</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {savedMethods.map((m, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setPaymentMethod(m.type)}
+                        className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                          paymentMethod === m.type
+                            ? 'bg-blue-50 border-[#1769D2] text-[#1769D2]'
+                            : 'bg-white border-slate-200 text-slate-600'
+                        }`}
+                      >
+                        {m.label} ({m.last4OrHandle})
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <label htmlFor="pay-method" className="block text-xs font-semibold text-[#10233F] mb-1.5">
                 Payment Method
               </label>

@@ -13,6 +13,16 @@ const savedAddressSchema = new mongoose.Schema(
   { _id: true }
 );
 
+const savedPaymentMethodSchema = new mongoose.Schema(
+  {
+    type: { type: String, enum: ['card', 'upi', 'wallet'], required: true },
+    label: { type: String, required: true, trim: true, maxlength: 60 },
+    last4OrHandle: { type: String, required: true, trim: true, maxlength: 60 },
+    isDefault: { type: Boolean, default: false },
+  },
+  { _id: true }
+);
+
 const customerProfileSchema = new mongoose.Schema(
   {
     userId: { type: String, required: true, unique: true, index: true },
@@ -25,6 +35,7 @@ const customerProfileSchema = new mongoose.Schema(
       bookingReminders: { type: Boolean, default: true },
     },
     addresses: { type: [savedAddressSchema], default: [] },
+    savedPaymentMethods: { type: [savedPaymentMethodSchema], default: [] },
     favoriteCenterIds: { type: [String], default: [] },
   },
   { timestamps: true }

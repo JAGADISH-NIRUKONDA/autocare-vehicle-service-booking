@@ -20,6 +20,7 @@ export default function ProfileSettingsPage() {
       bookingReminders: true,
     },
     addresses: [],
+    savedPaymentMethods: [],
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -43,6 +44,9 @@ export default function ProfileSettingsPage() {
           bookingReminders: profile.contactPreferences?.bookingReminders !== false,
         },
         addresses: Array.isArray(profile.addresses) ? profile.addresses : [],
+        savedPaymentMethods: Array.isArray(profile.savedPaymentMethods)
+          ? profile.savedPaymentMethods
+          : [],
       });
     } catch (err) {
       setError(err.message || 'Failed to load profile.');
@@ -92,6 +96,32 @@ export default function ProfileSettingsPage() {
     setForm((prev) => ({
       ...prev,
       addresses: prev.addresses.filter((_, i) => i !== index),
+    }));
+  };
+
+  const addPaymentMethod = () => {
+    setForm((prev) => ({
+      ...prev,
+      savedPaymentMethods: [
+        ...prev.savedPaymentMethods,
+        { type: 'card', label: 'Primary Card', last4OrHandle: '', isDefault: false },
+      ],
+    }));
+  };
+
+  const updatePaymentMethod = (index, field, value) => {
+    setForm((prev) => ({
+      ...prev,
+      savedPaymentMethods: prev.savedPaymentMethods.map((m, i) =>
+        i === index ? { ...m, [field]: value } : m
+      ),
+    }));
+  };
+
+  const removePaymentMethod = (index) => {
+    setForm((prev) => ({
+      ...prev,
+      savedPaymentMethods: prev.savedPaymentMethods.filter((_, i) => i !== index),
     }));
   };
 
@@ -301,6 +331,74 @@ export default function ProfileSettingsPage() {
                         type="button"
                         onClick={() => removeAddress(index)}
                         aria-label="Remove address"
+                        className="p-2 rounded-lg text-rose-600 hover:bg-rose-50"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Saved Payment Methods */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold text-[#10233F]">Saved Payment Methods</h2>
+              <button
+                type="button"
+                onClick={addPaymentMethod}
+                className="inline-flex items-center gap-1 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-semibold text-[#1769D2] hover:bg-blue-100"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Method
+              </button>
+            </div>
+            {form.savedPaymentMethods.length === 0 ? (
+              <p className="text-sm text-slate-500">No saved cards or UPI handles yet.</p>
+            ) : (
+              <div className="space-y-3">
+                {form.savedPaymentMethods.map((pm, index) => (
+                  <div
+                    key={index}
+                    className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-center rounded-xl border border-slate-200 p-3"
+                  >
+                    <select
+                      value={pm.type}
+                      onChange={(e) => updatePaymentMethod(index, 'type', e.target.value)}
+                      className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm bg-white"
+                    >
+                      <option value="card">Card</option>
+                      <option value="upi">UPI</option>
+                      <option value="wallet">Wallet</option>
+                    </select>
+                    <input
+                      type="text"
+                      placeholder="Label (e.g. HDFC Visa)"
+                      value={pm.label}
+                      onChange={(e) => updatePaymentMethod(index, 'label', e.target.value)}
+                      className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Last 4 digits or UPI ID"
+                      value={pm.last4OrHandle}
+                      onChange={(e) => updatePaymentMethod(index, 'last4OrHandle', e.target.value)}
+                      className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm"
+                    />
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(pm.isDefault)}
+                          onChange={(e) => updatePaymentMethod(index, 'isDefault', e.target.checked)}
+                        />
+                        Default
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => removePaymentMethod(index)}
+                        aria-label="Remove payment method"
                         className="p-2 rounded-lg text-rose-600 hover:bg-rose-50"
                       >
                         <Trash2 className="h-4 w-4" />
