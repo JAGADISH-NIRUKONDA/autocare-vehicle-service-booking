@@ -1,8 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getTrackingProgress, sortStatusTimeline, getBookingById } from './trackingHelpers.js';
+import {
+  getTrackingProgress,
+  sortStatusTimeline,
+  shouldAutoPoll,
+  getBookingById,
+} from './trackingHelpers.js';
 
-test('getTrackingProgress and sortStatusTimeline compute accurate chronological stages', () => {
+test('getTrackingProgress, shouldAutoPoll, and sortStatusTimeline compute accurate stages', () => {
+  assert.equal(shouldAutoPoll('in_progress'), true);
+  assert.equal(shouldAutoPoll('completed'), false);
+  assert.equal(shouldAutoPoll('cancelled'), false);
   assert.deepEqual(getTrackingProgress('in_progress'), {
     stageIndex: 2,
     percent: 75,
