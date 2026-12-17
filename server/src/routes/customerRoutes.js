@@ -9,6 +9,11 @@ import {
 } from '../controllers/customerVehicleController.js';
 import { searchServiceCenters } from '../controllers/customerDiscoveryController.js';
 import { getServiceDetail } from '../controllers/customerServiceDetailController.js';
+import {
+  listOwnBookings,
+  cancelBooking,
+  rescheduleBooking,
+} from '../controllers/customerBookingController.js';
 
 const router = express.Router();
 
@@ -24,5 +29,9 @@ router.delete('/vehicles/:id', deleteVehicle);
 
 router.get('/service-centers', searchServiceCenters);
 router.get('/services/:id', getServiceDetail);
+
+router.get('/bookings', listOwnBookings);
+router.patch('/bookings/:id/cancel', cancelBooking);
+router.patch('/bookings/:id/reschedule', rescheduleBooking);
 
 export default router;

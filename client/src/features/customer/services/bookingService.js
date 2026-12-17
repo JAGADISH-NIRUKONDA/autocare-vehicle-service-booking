@@ -1,5 +1,18 @@
 import { apiRequest } from './customerApi.js';
 
+export const BOOKING_TABS = [
+  { key: 'all', label: 'All' },
+  { key: 'upcoming', label: 'Upcoming' },
+  { key: 'pending', label: 'Pending' },
+  { key: 'confirmed', label: 'Confirmed' },
+  { key: 'in_progress', label: 'In Progress' },
+  { key: 'completed', label: 'Completed' },
+  { key: 'cancelled', label: 'Cancelled' },
+];
+
+export const canCancelBooking = (status) => status === 'pending' || status === 'confirmed';
+export const canRescheduleBooking = (status) => status === 'pending' || status === 'confirmed';
+
 export async function createBooking(draft) {
   const data = await apiRequest('/api/bookings', {
     method: 'POST',
@@ -13,6 +26,28 @@ export async function createBooking(draft) {
       timeSlot: draft.timeSlot,
       notes: draft.notes || '',
     }),
+  });
+  return data.booking;
+}
+
+export async function listBookings(status = 'all') {
+  const query = status && status !== 'all' ? `?status=${encodeURIComponent(status)}` : '';
+  const data = await apiRequest(`/api/customer/bookings${query}`);
+  return data.bookings || [];
+}
+
+export async function cancelBooking(id, reason = '') {
+  const data = await apiRequest(`/api/customer/bookings/${encodeURIComponent(id)}/cancel`, {
+    method: 'PATCH',
+    body: JSON.stringify({ reason }),
+  });
+  return data.booking;
+}
+
+export async function rescheduleBooking(id, { scheduledDate, timeSlot }) {
+  const data = await apiRequest(`/api/customer/bookings/${encodeURIComponent(id)}/reschedule`, {
+    method: 'PATCH',
+    body: JSON.stringify({ scheduledDate, timeSlot }),
   });
   return data.booking;
 }
