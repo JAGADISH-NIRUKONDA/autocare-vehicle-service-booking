@@ -15,7 +15,9 @@ import { listBookings } from '../services/bookingService.js';
 import {
   getCustomerProfile,
   listNotifications,
+  computeCustomerOverviewStats,
 } from '../services/customerPortalService.js';
+import { formatPrice } from '../services/serviceDetailService.js';
 import { listActiveOffers } from '../services/offerService.js';
 import { listFavorites } from '../services/discoveryService.js';
 
@@ -64,6 +66,7 @@ export default function OverviewPage({ onNavigate }) {
 
   const nextAppointment =
     bookings.find((b) => ['pending', 'confirmed', 'in_progress'].includes(b.status)) || null;
+  const overviewStats = computeCustomerOverviewStats({ bookings, vehicles });
 
   return (
     <motion.section
@@ -121,6 +124,26 @@ export default function OverviewPage({ onNavigate }) {
 
       {!loading && !error && (
         <>
+          {/* Quick KPI Summary */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <p className="text-xs font-medium text-slate-500">Upcoming Bookings</p>
+              <p className="mt-1 text-2xl font-bold text-[#1769D2]">{overviewStats.upcomingCount}</p>
+            </div>
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <p className="text-xs font-medium text-slate-500">Completed Services</p>
+              <p className="mt-1 text-2xl font-bold text-emerald-700">{overviewStats.completedCount}</p>
+            </div>
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <p className="text-xs font-medium text-slate-500">Garage Vehicles</p>
+              <p className="mt-1 text-2xl font-bold text-[#10233F]">{overviewStats.vehicleCount}</p>
+            </div>
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <p className="text-xs font-medium text-slate-500">Total Service Spend</p>
+              <p className="mt-1 text-2xl font-bold text-[#10233F]">{formatPrice(overviewStats.totalSpent)}</p>
+            </div>
+          </div>
+
           {/* Summary Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {/* Next Appointment */}
