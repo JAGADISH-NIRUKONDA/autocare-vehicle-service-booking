@@ -14,6 +14,7 @@ import {
   Moon,
 } from 'lucide-react';
 import OwnerGlobalSearch from './OwnerGlobalSearch';
+import OwnerProfileDropdown from './OwnerProfileDropdown';
 import OwnerOnboardingForm from './OwnerOnboardingForm';
 
 const NAV_ITEMS = [
@@ -175,9 +176,10 @@ export default function OwnerDashboardLayout() {
             >
               Owner Dashboard
             </span>
-            <div className="w-9 h-9 rounded-full bg-[#1769D2] text-white flex items-center justify-center text-sm font-semibold">
-              OW
-            </div>
+            <OwnerProfileDropdown
+              isDark={isDark}
+              onNavigate={(target) => setActiveNav(target)}
+            />
           </div>
         </header>
 
