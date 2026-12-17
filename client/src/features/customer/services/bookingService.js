@@ -13,6 +13,27 @@ export const BOOKING_TABS = [
 export const canCancelBooking = (status) => status === 'pending' || status === 'confirmed';
 export const canRescheduleBooking = (status) => status === 'pending' || status === 'confirmed';
 
+export function filterBookings(bookings = [], { search = '', vehicleId = 'all' } = {}) {
+  const q = String(search || '').trim().toLowerCase();
+  return bookings.filter((b) => {
+    const bVehId = String(b.vehicleId?._id || b.vehicleId || '');
+    if (vehicleId && vehicleId !== 'all' && bVehId !== vehicleId) return false;
+    if (!q) return true;
+    const text = [
+      b.serviceName,
+      b.centerId?.name,
+      b.vehicleId?.make,
+      b.vehicleId?.model,
+      b.vehicleId?.registrationNumber,
+      b.promoCode,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return text.includes(q);
+  });
+}
+
 export async function createBooking(draft) {
   const data = await apiRequest('/api/bookings', {
     method: 'POST',
