@@ -1,6 +1,6 @@
 import { CalendarCheck, CreditCard, MapPin, Users } from 'lucide-react';
 import AdminKpiCard from '../components/AdminKpiCard.jsx';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import AdminDateRangeFilter from '../components/AdminDateRangeFilter.jsx';
 import AdminPageContainer from '../components/AdminPageContainer.jsx';
 import AdminPageTitle from '../components/AdminPageTitle.jsx';
@@ -8,6 +8,7 @@ import BookingStatusDistribution from '../components/BookingStatusDistribution.j
 import BookingTrendsChart from '../components/BookingTrendsChart.jsx';
 import CustomerGrowthChart from '../components/CustomerGrowthChart.jsx';
 import PendingApprovalsSummary from '../components/PendingApprovalsSummary.jsx';
+import RevenueAnalyticsChart from '../components/RevenueAnalyticsChart.jsx';
 import TopPerformingCenters from '../components/TopPerformingCenters.jsx';
 
 const KPI_SLOTS = [
@@ -25,6 +26,52 @@ const SECTION_STYLE = {
 
 function AdminOverviewPage() {
   const [dateRange, setDateRange] = useState(null);
+  const [overview, setOverview] = useState(null);
+  const [overviewLoading, setOverviewLoading] = useState(false);
+  const [overviewError, setOverviewError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchOverview = async () => {
+      setOverviewLoading(true);
+      setOverviewError('');
+
+      try {
+        const params = new URLSearchParams();
+        if (dateRange?.startDate && dateRange?.endDate) {
+          params.set('startDate', dateRange.startDate);
+          params.set('endDate', dateRange.endDate);
+        }
+
+        const query = params.toString();
+        const url = `/api/admin/overview${query ? `?${query}` : ''}`;
+        const response = await fetch(url, { credentials: 'include' });
+
+        if (!response.ok) {
+          throw new Error(`Failed to load overview (${response.status})`);
+        }
+
+        const data = await response.json();
+        if (!cancelled) {
+          setOverview(data);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setOverviewError(err.message || 'Failed to load overview');
+        }
+      } finally {
+        if (!cancelled) {
+          setOverviewLoading(false);
+        }
+      }
+    };
+
+    fetchOverview();
+    return () => {
+      cancelled = true;
+    };
+  }, [dateRange]);
 
   return (
     <AdminPageContainer>
@@ -61,8 +108,16 @@ function AdminOverviewPage() {
           <BookingStatusDistribution dateRange={dateRange} />
         </div>
 
-        {/* Customer Growth Trend Chart */}
-        <CustomerGrowthChart dateRange={dateRange} />
+        {/* Customer Growth & Revenue Analytics */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <CustomerGrowthChart dateRange={dateRange} />
+          <RevenueAnalyticsChart
+            data={overview?.revenueSeries || []}
+            totalRevenue={overview?.totals?.totalRevenue ?? 0}
+            loading={overviewLoading}
+            error={overviewError}
+          />
+        </div>
 
         {/* Pending Approvals Summary */}
         <PendingApprovalsSummary dateRange={dateRange} />
