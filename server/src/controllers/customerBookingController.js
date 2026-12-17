@@ -37,6 +37,33 @@ export const createCustomerBookingController = (BookingModel = Booking) => ({
     }
   },
 
+  getBookingById: async (req, res) => {
+    try {
+      const { id } = req.params;
+      const query = BookingModel.findOne({ _id: id, customerId: req.customerId });
+      const populated =
+        typeof query?.populate === 'function'
+          ? query
+              .populate('vehicleId', 'make model year registrationNumber')
+              .populate('centerId', 'name address contact')
+          : query;
+
+      const booking = populated && typeof populated.lean === 'function' ? await populated.lean() : await populated;
+      if (!booking) {
+        return res.status(404).json({ message: 'Booking not found.' });
+      }
+      return res.status(200).json({ booking });
+    } catch (error) {
+      if (error?.name === 'CastError') {
+        return res.status(400).json({ message: 'Invalid booking ID.' });
+      }
+      return res.status(500).json({
+        message: 'Failed to load booking details.',
+        error: error.message,
+      });
+    }
+  },
+
   cancelBooking: async (req, res) => {
     try {
       const { id } = req.params;
@@ -151,4 +178,4 @@ export const createCustomerBookingController = (BookingModel = Booking) => ({
 });
 
 const defaultController = createCustomerBookingController();
-export const { listOwnBookings, cancelBooking, rescheduleBooking } = defaultController;
+export const { listOwnBookings, getBookingById, cancelBooking, rescheduleBooking } = defaultController;

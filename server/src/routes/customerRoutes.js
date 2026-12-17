@@ -11,6 +11,7 @@ import { searchServiceCenters } from '../controllers/customerDiscoveryController
 import { getServiceDetail } from '../controllers/customerServiceDetailController.js';
 import {
   listOwnBookings,
+  getBookingById,
   cancelBooking,
   rescheduleBooking,
 } from '../controllers/customerBookingController.js';
@@ -31,6 +32,7 @@ router.get('/service-centers', searchServiceCenters);
 router.get('/services/:id', getServiceDetail);
 
 router.get('/bookings', listOwnBookings);
+router.get('/bookings/:id', getBookingById);
 router.patch('/bookings/:id/cancel', cancelBooking);
 router.patch('/bookings/:id/reschedule', rescheduleBooking);
 
