@@ -1,0 +1,291 @@
+import { useCallback, useEffect, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import {
+  CreditCard,
+  Receipt,
+  Download,
+  AlertCircle,
+  RefreshCw,
+  X,
+} from 'lucide-react';
+import { listPayments, getReceipt, formatReceiptText } from '../services/paymentService.js';
+import { formatPrice } from '../services/serviceDetailService.js';
+
+const PAYMENT_BADGE = {
+  paid: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  unpaid: 'bg-amber-50 text-amber-700 border-amber-200',
+  refunded: 'bg-slate-100 text-slate-700 border-slate-200',
+};
+
+export default function PaymentsAndReviewsPage({ reviewSection = null }) {
+  const prefersReduced = useReducedMotion();
+  const [payments, setPayments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [receipt, setReceipt] = useState(null);
+  const [receiptError, setReceiptError] = useState('');
+
+  const loadPayments = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const items = await listPayments();
+      setPayments(items);
+    } catch (err) {
+      setError(err.message || 'Unable to load payment records.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadPayments();
+  }, [loadPayments]);
+
+  const handleOpenReceipt = async (bookingId) => {
+    setReceiptError('');
+    try {
+      const data = await getReceipt(bookingId);
+      setReceipt(data);
+    } catch (err) {
+      setReceiptError(err.message || 'Receipt unavailable.');
+    }
+  };
+
+  const handleDownloadReceipt = (rec) => {
+    const content = formatReceiptText(rec);
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${rec.receiptNumber || 'autocare-receipt'}.txt`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <motion.section
+      initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22 }}
+      className="space-y-6"
+    >
+      <div>
+        <p className="text-xs font-medium text-slate-500">Customer Dashboard / Billing &amp; Feedback</p>
+        <h1 className="text-2xl sm:text-3xl font-bold text-[#10233F] tracking-tight">
+          Payments &amp; Reviews
+        </h1>
+      </div>
+
+      {receiptError && (
+        <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800 flex justify-between items-center">
+          <span>{receiptError}</span>
+          <button type="button" onClick={() => setReceiptError('')} aria-label="Dismiss message">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Payment History Section */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h2 className="text-base font-bold text-[#10233F] inline-flex items-center gap-2">
+            <CreditCard className="h-4 w-4 text-[#1769D2]" aria-hidden="true" />
+            Payment History &amp; Receipts
+          </h2>
+        </div>
+
+        {loading && (
+          <div className="p-6 space-y-3 animate-pulse">
+            <div className="h-12 bg-slate-100 rounded-xl" />
+            <div className="h-12 bg-slate-100 rounded-xl" />
+          </div>
+        )}
+
+        {!loading && error && (
+          <div className="p-6 flex items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
+              <p className="text-sm text-slate-600">{error}</p>
+            </div>
+            <button
+              type="button"
+              onClick={loadPayments}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium text-[#10233F]"
+            >
+              <RefreshCw className="h-4 w-4" /> Retry
+            </button>
+          </div>
+        )}
+
+        {!loading && !error && payments.length === 0 && (
+          <div className="p-10 text-center space-y-2">
+            <Receipt className="h-8 w-8 text-slate-300 mx-auto" aria-hidden="true" />
+            <h3 className="text-sm font-semibold text-[#10233F]">No payment records yet</h3>
+            <p className="text-xs text-slate-500">
+              Payment state and transaction references will appear here once you book a service.
+            </p>
+          </div>
+        )}
+
+        {!loading && !error && payments.length > 0 && (
+          <>
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th className="px-6 py-3 font-semibold">Service</th>
+                    <th className="px-6 py-3 font-semibold">Date</th>
+                    <th className="px-6 py-3 font-semibold">Amount</th>
+                    <th className="px-6 py-3 font-semibold">State</th>
+                    <th className="px-6 py-3 font-semibold">Transaction Ref</th>
+                    <th className="px-6 py-3 font-semibold text-right">Receipt</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {payments.map((p) => {
+                    const badge = PAYMENT_BADGE[p.paymentState] || PAYMENT_BADGE.unpaid;
+                    const canViewReceipt = p.paymentState === 'paid' || p.paymentState === 'refunded';
+                    return (
+                      <tr key={p._id} className="hover:bg-slate-50/60">
+                        <td className="px-6 py-4">
+                          <p className="font-semibold text-[#10233F]">{p.serviceName}</p>
+                          <p className="text-xs text-slate-500">{p.centerName}</p>
+                        </td>
+                        <td className="px-6 py-4 text-slate-600">{p.scheduledDate}</td>
+                        <td className="px-6 py-4 font-semibold text-[#10233F]">
+                          {formatPrice(p.amount)}
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${badge}`}>
+                            {p.paymentState}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 font-mono text-xs text-slate-600">
+                          {p.transactionReference || 'Pending payment'}
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          {canViewReceipt ? (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenReceipt(p.bookingId)}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-[#1769D2] hover:bg-blue-100"
+                            >
+                              <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
+                              View Receipt
+                            </button>
+                          ) : (
+                            <span className="text-xs text-slate-400">Unavailable</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Stacked Cards */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {payments.map((p) => {
+                const badge = PAYMENT_BADGE[p.paymentState] || PAYMENT_BADGE.unpaid;
+                const canViewReceipt = p.paymentState === 'paid' || p.paymentState === 'refunded';
+                return (
+                  <div key={p._id} className="p-4 space-y-2">
+                    <div className="flex justify-between items-start gap-2">
+                      <div>
+                        <p className="font-semibold text-sm text-[#10233F]">{p.serviceName}</p>
+                        <p className="text-xs text-slate-500">
+                          {p.centerName} • {p.scheduledDate}
+                        </p>
+                      </div>
+                      <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${badge}`}>
+                        {p.paymentState}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between pt-1">
+                      <span className="text-sm font-bold text-[#10233F]">{formatPrice(p.amount)}</span>
+                      {canViewReceipt && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenReceipt(p.bookingId)}
+                          className="text-xs font-semibold text-[#1769D2]"
+                        >
+                          View Receipt
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
+
+      {reviewSection}
+
+      {/* Receipt Modal */}
+      {receipt && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#10233F]/50"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Payment receipt"
+        >
+          <div className="w-full max-w-md bg-white rounded-2xl p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 className="text-lg font-bold text-[#10233F]">Receipt {receipt.receiptNumber}</h2>
+              <button
+                type="button"
+                onClick={() => setReceipt(null)}
+                aria-label="Close receipt"
+                className="p-1 rounded-lg text-slate-400 hover:bg-slate-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <dl className="divide-y divide-slate-100 text-sm">
+              <div className="py-2.5 flex justify-between">
+                <dt className="text-slate-500">Transaction Ref</dt>
+                <dd className="font-mono font-semibold text-[#10233F]">{receipt.transactionReference}</dd>
+              </div>
+              <div className="py-2.5 flex justify-between">
+                <dt className="text-slate-500">Service Center</dt>
+                <dd className="font-semibold text-[#10233F]">{receipt.centerName}</dd>
+              </div>
+              <div className="py-2.5 flex justify-between">
+                <dt className="text-slate-500">Service</dt>
+                <dd className="font-semibold text-[#10233F]">{receipt.serviceName}</dd>
+              </div>
+              <div className="py-2.5 flex justify-between">
+                <dt className="text-slate-500">Amount</dt>
+                <dd className="font-bold text-[#1769D2]">{formatPrice(receipt.amount)}</dd>
+              </div>
+            </dl>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setReceipt(null)}
+                className="rounded-xl px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDownloadReceipt(receipt)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#1769D2] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1357b0]"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Download Receipt
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </motion.section>
+  );
+}
