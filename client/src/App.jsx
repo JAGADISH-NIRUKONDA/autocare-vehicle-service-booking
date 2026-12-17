@@ -1,6 +1,10 @@
 import { Car } from 'lucide-react';
+import MyJobs from './dashboards/mechanic/MyJobs';
 
 function App() {
+  const jobs = window.location.pathname.match(/^\/mechanic\/jobs(?:\/([^/]+))?\/?$/);
+  if (jobs) return <MyJobs id={jobs[1]} />;
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col items-center justify-center p-6">
       <div className="flex items-center gap-3 mb-3">
