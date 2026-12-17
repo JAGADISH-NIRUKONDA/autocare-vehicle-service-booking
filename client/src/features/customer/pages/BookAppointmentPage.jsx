@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import BookingStepIndicator from '../components/BookingStepIndicator.jsx';
 import { listVehicles } from '../services/vehicleService.js';
-import { searchServiceCenters } from '../services/discoveryService.js';
+import { searchServiceCenters, getCenterSlots } from '../services/discoveryService.js';
 import { getServiceDetail, formatDuration, formatPrice } from '../services/serviceDetailService.js';
 import { createBooking } from '../services/bookingService.js';
 import { listActiveOffers, validatePromoCode } from '../services/offerService.js';
@@ -40,6 +40,7 @@ export default function BookAppointmentPage({ initialDraft, onGoToVehicles, onSu
   const [submittedConfirmation, setSubmittedConfirmation] = useState(null);
   const [offers, setOffers] = useState([]);
   const [savedAddresses, setSavedAddresses] = useState([]);
+  const [liveSlots, setLiveSlots] = useState(null);
   const [promoInput, setPromoInput] = useState('');
   const [appliedPromo, setAppliedPromo] = useState(null);
   const [promoError, setPromoError] = useState('');
@@ -140,6 +141,29 @@ export default function BookAppointmentPage({ initialDraft, onGoToVehicles, onSu
     selectedPackage?.availableSlots?.length > 0
       ? selectedPackage.availableSlots
       : DEFAULT_TIME_SLOTS;
+
+  useEffect(() => {
+    if (!draft.centerId || !draft.scheduledDate) {
+      setLiveSlots(null);
+      return;
+    }
+    let active = true;
+    getCenterSlots(draft.centerId, draft.scheduledDate, draft.packageId)
+      .then((slots) => {
+        if (!active) return;
+        setLiveSlots(slots);
+      })
+      .catch(() => {
+        if (active) setLiveSlots(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [draft.centerId, draft.scheduledDate, draft.packageId]);
+
+  const slotOptions = liveSlots
+    ? liveSlots
+    : availableSlots.map((time) => ({ time, available: true }));
 
   const handleNext = () => {
     const stepErrors = validateBookingStep(step, draft);
@@ -452,24 +476,30 @@ export default function BookAppointmentPage({ initialDraft, onGoToVehicles, onSu
                   <div>
                     <p className="text-sm font-medium text-[#10233F] mb-2">Available Time Slots *</p>
                     <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-                      {availableSlots.map((slot) => {
-                        const active = draft.timeSlot === slot;
+                      {slotOptions.map(({ time, available }) => {
+                        const active = draft.timeSlot === time;
                         return (
                           <button
-                            key={slot}
+                            key={time}
                             type="button"
+                            disabled={!available}
                             onClick={() => {
-                              setDraft((p) => ({ ...p, timeSlot: slot }));
+                              setDraft((p) => ({ ...p, timeSlot: time }));
                               setErrors((err) => ({ ...err, timeSlot: '' }));
                             }}
-                            className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 px-3 text-xs font-semibold border transition-colors ${
-                              active
-                                ? 'bg-[#1769D2] text-white border-[#1769D2]'
-                                : 'bg-white text-[#10233F] border-slate-200 hover:border-[#1769D2]'
+                            className={`inline-flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 px-3 text-xs font-semibold border transition-colors ${
+                              !available
+                                ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed line-through'
+                                : active
+                                  ? 'bg-[#1769D2] text-white border-[#1769D2]'
+                                  : 'bg-white text-[#10233F] border-slate-200 hover:border-[#1769D2]'
                             }`}
                           >
-                            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                            {slot}
+                            <span className="inline-flex items-center gap-1">
+                              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                              {time}
+                            </span>
+                            {!available && <span className="text-[10px] no-underline">Booked</span>}
                           </button>
                         );
                       })}

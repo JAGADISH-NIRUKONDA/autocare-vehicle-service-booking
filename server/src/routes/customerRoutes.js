@@ -9,7 +9,10 @@ import {
   getVehicleReminders,
   getVehicleServiceHistory,
 } from '../controllers/customerVehicleController.js';
-import { searchServiceCenters } from '../controllers/customerDiscoveryController.js';
+import {
+  searchServiceCenters,
+  getCenterSlotAvailability,
+} from '../controllers/customerDiscoveryController.js';
 import { getServiceDetail } from '../controllers/customerServiceDetailController.js';
 import {
   listOwnBookings,
@@ -56,6 +59,7 @@ router.patch('/vehicles/:id', updateVehicle);
 router.delete('/vehicles/:id', deleteVehicle);
 
 router.get('/service-centers', searchServiceCenters);
+router.get('/service-centers/:id/slots', getCenterSlotAvailability);
 router.get('/services/:id', getServiceDetail);
 
 router.get('/bookings', listOwnBookings);

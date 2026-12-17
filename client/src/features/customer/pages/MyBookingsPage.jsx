@@ -20,6 +20,7 @@ import {
   rescheduleBooking,
 } from '../services/bookingService.js';
 import { DEFAULT_TIME_SLOTS, getTodayIsoDate } from '../services/bookingWizardHelpers.js';
+import { getCenterSlots } from '../services/discoveryService.js';
 import { formatPrice } from '../services/serviceDetailService.js';
 
 const STATUS_STYLES = {
@@ -48,7 +49,27 @@ export default function MyBookingsPage({ onBookNew, onTrackBooking, onRebook }) 
     scheduledDate: getTodayIsoDate(),
     timeSlot: DEFAULT_TIME_SLOTS[0],
   });
+  const [rescheduleSlots, setRescheduleSlots] = useState(null);
   const [busyId, setBusyId] = useState('');
+
+  useEffect(() => {
+    const centerId = rescheduleTarget?.centerId?._id || rescheduleTarget?.centerId;
+    if (!centerId || !rescheduleForm.scheduledDate) {
+      setRescheduleSlots(null);
+      return;
+    }
+    let active = true;
+    getCenterSlots(centerId, rescheduleForm.scheduledDate, rescheduleTarget?.packageId)
+      .then((slots) => {
+        if (active) setRescheduleSlots(slots);
+      })
+      .catch(() => {
+        if (active) setRescheduleSlots(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [rescheduleTarget, rescheduleForm.scheduledDate]);
 
   const fetchBookings = useCallback(async (tab) => {
     setLoading(true);
@@ -399,11 +420,13 @@ export default function MyBookingsPage({ onBookNew, onTrackBooking, onRebook }) 
                 onChange={(e) => setRescheduleForm((p) => ({ ...p, timeSlot: e.target.value }))}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
               >
-                {DEFAULT_TIME_SLOTS.map((slot) => (
-                  <option key={slot} value={slot}>
-                    {slot}
-                  </option>
-                ))}
+                {(rescheduleSlots || DEFAULT_TIME_SLOTS.map((t) => ({ time: t, available: true }))).map(
+                  ({ time, available }) => (
+                    <option key={time} value={time} disabled={!available}>
+                      {time} {!available ? '(Booked)' : ''}
+                    </option>
+                  )
+                )}
               </select>
             </div>
             <div className="flex justify-end gap-2 pt-2">

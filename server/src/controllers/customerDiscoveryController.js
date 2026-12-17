@@ -1,4 +1,8 @@
 import ServiceCenter from '../models/ServiceCenter.js';
+import ServicePackage from '../models/ServicePackage.js';
+import Booking, { ACTIVE_SLOT_STATUSES } from '../models/Booking.js';
+
+const DEFAULT_SLOTS = ['09:00', '10:30', '12:00', '14:00', '15:30', '17:00'];
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -13,7 +17,12 @@ const sanitizeCenter = (center) => {
   };
 };
 
-export const createDiscoveryController = (CenterModel = ServiceCenter) => ({
+export const createDiscoveryController = (modelOrDeps = ServiceCenter) => {
+  const CenterModel = modelOrDeps?.CenterModel || modelOrDeps;
+  const PackageModel = modelOrDeps?.PackageModel || ServicePackage;
+  const BookingModel = modelOrDeps?.BookingModel || Booking;
+
+  return {
   searchServiceCenters: async (req, res) => {
     try {
       const { q = '', location = '', serviceType = '', minRating, availableOnly } = req.query || {};
@@ -79,7 +88,55 @@ export const createDiscoveryController = (CenterModel = ServiceCenter) => ({
       });
     }
   },
-});
+
+  getCenterSlotAvailability: async (req, res) => {
+    try {
+      const { id } = req.params;
+      const date = String(req.query?.date || new Date().toISOString().slice(0, 10)).trim();
+      const packageId = String(req.query?.packageId || '').trim();
+
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        return res.status(400).json({ message: 'date must be in YYYY-MM-DD format.' });
+      }
+
+      const center = await CenterModel.findOne({ _id: id, approvalStatus: 'approved' }).lean();
+      if (!center || center.isAvailable === false) {
+        return res.status(404).json({ message: 'Approved service center not found.' });
+      }
+
+      let baseSlots = DEFAULT_SLOTS;
+      if (packageId && packageId !== 'standard' && typeof PackageModel?.findOne === 'function') {
+        const pkg = await PackageModel.findOne({ _id: packageId, centerId: center._id }).lean();
+        if (Array.isArray(pkg?.availableSlots) && pkg.availableSlots.length > 0) {
+          baseSlots = pkg.availableSlots;
+        }
+      }
+
+      const activeBookings = await BookingModel.find({
+        centerId: center._id,
+        scheduledDate: date,
+        status: { $in: ACTIVE_SLOT_STATUSES },
+      }).lean();
+
+      const bookedSet = new Set(activeBookings.map((b) => String(b.timeSlot)));
+      const slots = baseSlots.map((time) => ({
+        time,
+        available: !bookedSet.has(time),
+      }));
+
+      return res.status(200).json({ centerId: String(center._id), date, slots });
+    } catch (error) {
+      if (error?.name === 'CastError') {
+        return res.status(400).json({ message: 'Invalid service center ID.' });
+      }
+      return res.status(500).json({
+        message: 'Failed to load slot availability.',
+        error: error.message,
+      });
+    }
+  },
+  };
+};
 
 const defaultController = createDiscoveryController();
-export const { searchServiceCenters } = defaultController;
+export const { searchServiceCenters, getCenterSlotAvailability } = defaultController;
