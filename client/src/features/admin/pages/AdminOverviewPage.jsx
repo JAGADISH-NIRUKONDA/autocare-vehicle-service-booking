@@ -4,6 +4,7 @@ import AdminPageContainer from '../components/AdminPageContainer.jsx';
 import AdminPageTitle from '../components/AdminPageTitle.jsx';
 import BookingStatusDistribution from '../components/BookingStatusDistribution.jsx';
 import BookingTrendsChart from '../components/BookingTrendsChart.jsx';
+import CustomerGrowthChart from '../components/CustomerGrowthChart.jsx';
 import PendingApprovalsSummary from '../components/PendingApprovalsSummary.jsx';
 import TopPerformingCenters from '../components/TopPerformingCenters.jsx';
 
@@ -54,6 +55,9 @@ function AdminOverviewPage() {
           <BookingTrendsChart />
           <BookingStatusDistribution />
         </div>
+
+        {/* Customer Growth Trend Chart */}
+        <CustomerGrowthChart />
 
         {/* Pending Approvals Summary */}
         <PendingApprovalsSummary />
