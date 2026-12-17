@@ -11,6 +11,7 @@ import adminReviewRoutes from './modules/admin/customer-experience/routes/adminR
 import adminNotificationRoutes from './modules/admin/customer-experience/routes/adminNotificationRoutes.js';
 import adminCampaignRoutes from './modules/admin/customer-experience/routes/adminCampaignRoutes.js';
 import adminOverviewRoutes from './modules/admin/governance/overview/routes/adminOverviewRoutes.js';
+import adminAuditLogRoutes from './modules/admin/governance/audit-logs/routes/adminAuditLogRoutes.js';
 
 const app = express();
 
@@ -33,5 +34,6 @@ app.use('/api/admin/reviews', adminReviewRoutes);
 app.use('/api/admin/notifications', adminNotificationRoutes);
 app.use('/api/admin/campaigns', adminCampaignRoutes);
 app.use('/api/admin/overview', adminOverviewRoutes);
+app.use('/api/admin/audit-logs', adminAuditLogRoutes);
 
 export default app;
