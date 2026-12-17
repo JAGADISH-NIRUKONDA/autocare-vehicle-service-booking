@@ -5,6 +5,7 @@ import AdminPageTitle from '../components/AdminPageTitle.jsx';
 import BookingStatusDistribution from '../components/BookingStatusDistribution.jsx';
 import BookingTrendsChart from '../components/BookingTrendsChart.jsx';
 import PendingApprovalsSummary from '../components/PendingApprovalsSummary.jsx';
+import TopPerformingCenters from '../components/TopPerformingCenters.jsx';
 
 const KPI_SLOTS = [
   { title: 'Total Users', value: '—', icon: Users },
@@ -56,6 +57,9 @@ function AdminOverviewPage() {
 
         {/* Pending Approvals Summary */}
         <PendingApprovalsSummary />
+
+        {/* Top Performing Service Centers */}
+        <TopPerformingCenters />
 
         {/* Recent Activity Section */}
         <section
