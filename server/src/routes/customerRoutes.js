@@ -8,6 +8,7 @@ import {
   deleteVehicle,
 } from '../controllers/customerVehicleController.js';
 import { searchServiceCenters } from '../controllers/customerDiscoveryController.js';
+import { getServiceDetail } from '../controllers/customerServiceDetailController.js';
 
 const router = express.Router();
 
@@ -22,5 +23,6 @@ router.patch('/vehicles/:id', updateVehicle);
 router.delete('/vehicles/:id', deleteVehicle);
 
 router.get('/service-centers', searchServiceCenters);
+router.get('/services/:id', getServiceDetail);
 
 export default router;
