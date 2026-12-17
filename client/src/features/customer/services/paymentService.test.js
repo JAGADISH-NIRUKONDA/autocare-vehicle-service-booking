@@ -1,12 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listPayments, getReceipt, getSpendingAnalytics, formatReceiptText } from './paymentService.js';
+import {
+  listPayments,
+  getReceipt,
+  getSpendingAnalytics,
+  payBooking,
+  formatReceiptText,
+} from './paymentService.js';
 
-test('paymentService fetches payments, analytics, and receipts with credentials and formats receipt text', async (t) => {
+test('paymentService fetches payments, analytics, receipts, and processes checkout with credentials', async (t) => {
   t.mock.method(globalThis, 'fetch', async (url, opts) => {
     assert.equal(opts.credentials, 'include');
     if (url === '/api/customer/analytics') {
       return Response.json({ analytics: { totalSpent: 140, totalSaved: 20, monthlySpend: [] } });
+    }
+    if (url === '/api/customer/payments/b2/pay') {
+      return Response.json({ booking: { _id: 'b2', paymentState: 'paid' }, paymentReference: 'TXN-CARD-1' });
     }
     if (url === '/api/customer/payments') {
       return Response.json({
@@ -37,6 +46,9 @@ test('paymentService fetches payments, analytics, and receipts with credentials 
   const analytics = await getSpendingAnalytics();
   assert.equal(analytics.totalSpent, 140);
   assert.equal(analytics.totalSaved, 20);
+
+  const paid = await payBooking('b2', 'card');
+  assert.equal(paid.booking.paymentState, 'paid');
 
   const receipt = await getReceipt('b1');
   const txt = formatReceiptText(receipt);

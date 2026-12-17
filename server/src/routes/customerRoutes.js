@@ -24,6 +24,7 @@ import {
   listPayments,
   getReceipt,
   getSpendingAnalytics,
+  payBooking,
 } from '../controllers/customerPaymentController.js';
 import {
   createReview,
@@ -69,6 +70,7 @@ router.patch('/bookings/:id/reschedule', rescheduleBooking);
 
 router.get('/payments', listPayments);
 router.get('/payments/:bookingId/receipt', getReceipt);
+router.post('/payments/:bookingId/pay', payBooking);
 router.get('/analytics', getSpendingAnalytics);
 
 router.get('/reviews', listOwnReviews);
