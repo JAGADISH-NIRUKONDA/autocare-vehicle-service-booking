@@ -24,6 +24,13 @@ test('validateBookingStep validates each wizard step and blocks past dates', () 
   );
   assert.ok(missingSlotErrors.timeSlot);
 
+  const missingPickup = validateBookingStep(
+    2,
+    { scheduledDate: '2026-12-20', timeSlot: '10:30', serviceMode: 'pickup_dropoff', pickupAddress: {} },
+    '2026-12-17'
+  );
+  assert.ok(missingPickup.pickupAddress);
+
   const validAll = validateBookingStep(
     3,
     {
@@ -32,6 +39,8 @@ test('validateBookingStep validates each wizard step and blocks past dates', () 
       packageId: 'p1',
       scheduledDate: '2026-12-20',
       timeSlot: '10:30',
+      serviceMode: 'pickup_dropoff',
+      pickupAddress: { line1: '12 Main St', city: 'Austin' },
       notes: 'Check tire pressure',
     },
     '2026-12-17'

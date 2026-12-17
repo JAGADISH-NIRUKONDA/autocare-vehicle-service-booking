@@ -17,12 +17,43 @@ export const createBookingController = ({
   createBooking: async (req, res) => {
     try {
       const body = req.body || {};
-      const { vehicleId, centerId, packageId = '', scheduledDate, timeSlot, notes = '' } = body;
+      const {
+        vehicleId,
+        centerId,
+        packageId = '',
+        scheduledDate,
+        timeSlot,
+        serviceMode = 'drop_off',
+        pickupAddress = null,
+        notes = '',
+      } = body;
 
       if (!vehicleId || !centerId || !scheduledDate || !timeSlot) {
         return res.status(400).json({
           message: 'vehicleId, centerId, scheduledDate, and timeSlot are required.',
         });
+      }
+
+      if (serviceMode !== 'drop_off' && serviceMode !== 'pickup_dropoff') {
+        return res.status(400).json({ message: "serviceMode must be 'drop_off' or 'pickup_dropoff'." });
+      }
+
+      let sanitizedPickup = { label: '', line1: '', city: '', state: '', postalCode: '' };
+      if (serviceMode === 'pickup_dropoff') {
+        const line1 = String(pickupAddress?.line1 || '').trim();
+        const city = String(pickupAddress?.city || '').trim();
+        if (!line1 || !city) {
+          return res.status(400).json({
+            message: 'pickupAddress with line1 and city is required for pickup_dropoff mode.',
+          });
+        }
+        sanitizedPickup = {
+          label: String(pickupAddress?.label || 'Pickup').trim(),
+          line1,
+          city,
+          state: String(pickupAddress?.state || '').trim(),
+          postalCode: String(pickupAddress?.postalCode || '').trim(),
+        };
       }
 
       const dateStr = String(scheduledDate).trim();
@@ -115,6 +146,8 @@ export const createBookingController = ({
         discountAmount,
         scheduledDate: dateStr,
         timeSlot: slotStr,
+        serviceMode,
+        pickupAddress: sanitizedPickup,
         notes: String(notes || '').trim().slice(0, 400),
         status: 'pending',
         paymentState: 'unpaid',

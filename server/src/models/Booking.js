@@ -34,6 +34,18 @@ const bookingSchema = new mongoose.Schema(
     discountAmount: { type: Number, min: 0, default: 0 },
     scheduledDate: { type: String, required: true, trim: true },
     timeSlot: { type: String, required: true, trim: true },
+    serviceMode: {
+      type: String,
+      enum: ['drop_off', 'pickup_dropoff'],
+      default: 'drop_off',
+    },
+    pickupAddress: {
+      label: { type: String, trim: true, default: '' },
+      line1: { type: String, trim: true, default: '' },
+      city: { type: String, trim: true, default: '' },
+      state: { type: String, trim: true, default: '' },
+      postalCode: { type: String, trim: true, default: '' },
+    },
     notes: { type: String, trim: true, default: '', maxlength: 400 },
     status: {
       type: String,

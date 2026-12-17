@@ -44,6 +44,12 @@ export function validateBookingStep(stepIndex, draft, today = getTodayIsoDate())
       errors.timeSlot = 'Please pick an available time slot.';
     }
 
+    if (draft.serviceMode === 'pickup_dropoff') {
+      if (!String(draft.pickupAddress?.line1 || '').trim() || !String(draft.pickupAddress?.city || '').trim()) {
+        errors.pickupAddress = 'Please choose or enter a pickup street address and city.';
+      }
+    }
+
     if (draft.notes && String(draft.notes).length > 400) {
       errors.notes = 'Notes cannot exceed 400 characters.';
     }

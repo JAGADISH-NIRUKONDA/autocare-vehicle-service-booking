@@ -25,6 +25,8 @@ export async function createBooking(draft) {
       promoCode: draft.promoCode || '',
       scheduledDate: draft.scheduledDate,
       timeSlot: draft.timeSlot,
+      serviceMode: draft.serviceMode || 'drop_off',
+      pickupAddress: draft.serviceMode === 'pickup_dropoff' ? draft.pickupAddress : undefined,
       notes: draft.notes || '',
     }),
   });
