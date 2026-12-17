@@ -42,6 +42,24 @@ export const getVehicleReminders = async () => {
   return data.reminders || [];
 };
 
+export const getVehicleServiceHistory = async (id) => {
+  return apiRequest(`/api/customer/vehicles/${encodeURIComponent(id)}/history`);
+};
+
+export const formatVehicleHistoryCsv = ({ vehicle, bookings }) => {
+  const header = 'Date,Time,Service,Status,Amount';
+  const rows = (bookings || []).map((b) =>
+    [
+      b.scheduledDate || '',
+      b.timeSlot || '',
+      `"${String(b.serviceName || '').replace(/"/g, '""')}"`,
+      b.status || '',
+      Number(b.priceEstimate || 0).toFixed(2),
+    ].join(',')
+  );
+  return [`# ${vehicle.year} ${vehicle.make} ${vehicle.model} (${vehicle.registrationNumber})`, header, ...rows].join('\n');
+};
+
 export const createVehicle = async (payload) => {
   const data = await apiRequest('/api/customer/vehicles', {
     method: 'POST',

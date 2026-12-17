@@ -1,4 +1,5 @@
 import Vehicle from '../models/Vehicle.js';
+import Booking from '../models/Booking.js';
 
 const MAX_YEAR = new Date().getFullYear() + 1;
 
@@ -54,7 +55,10 @@ const validateVehiclePayload = (body, { partial = false } = {}) => {
   return { data };
 };
 
-export const createVehicleController = (VehicleModel = Vehicle) => ({
+export const createVehicleController = (modelOrDeps = Vehicle) => {
+  const VehicleModel = modelOrDeps?.VehicleModel || modelOrDeps;
+  const BookingModel = modelOrDeps?.BookingModel || Booking;
+  return {
   listVehicles: async (req, res) => {
     try {
       const vehicles = await VehicleModel.find({ ownerId: req.customerId })
@@ -174,7 +178,46 @@ export const createVehicleController = (VehicleModel = Vehicle) => ({
       });
     }
   },
-});
+
+  getVehicleServiceHistory: async (req, res) => {
+    try {
+      const { id } = req.params;
+      const vehicle = await VehicleModel.findOne({ _id: id, ownerId: req.customerId }).lean();
+      if (!vehicle) {
+        return res.status(404).json({ message: 'Vehicle not found.' });
+      }
+
+      const query = BookingModel.find({ vehicleId: id, customerId: req.customerId });
+      const populated =
+        typeof query.populate === 'function' ? query.populate('centerId', 'name address') : query;
+      const bookings = await populated.sort({ scheduledDate: -1 }).lean();
+
+      const completedVisits = bookings.filter((b) => b.status === 'completed').length;
+      const totalSpent = bookings
+        .filter((b) => b.status !== 'cancelled')
+        .reduce((sum, b) => sum + Number(b.priceEstimate || 0), 0);
+
+      return res.status(200).json({
+        vehicle,
+        summary: {
+          totalVisits: bookings.length,
+          completedVisits,
+          totalSpent: Math.round(totalSpent * 100) / 100,
+        },
+        bookings,
+      });
+    } catch (error) {
+      if (error?.name === 'CastError') {
+        return res.status(400).json({ message: 'Invalid vehicle ID.' });
+      }
+      return res.status(500).json({
+        message: 'Failed to load vehicle service history.',
+        error: error.message,
+      });
+    }
+  },
+  };
+};
 
 const defaultController = createVehicleController();
 export const {
@@ -183,4 +226,5 @@ export const {
   updateVehicle,
   deleteVehicle,
   getVehicleReminders,
+  getVehicleServiceHistory,
 } = defaultController;

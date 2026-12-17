@@ -50,7 +50,16 @@ export default function CustomerPortal() {
   };
 
   if (route.key === 'vehicles') {
-    return <MyVehiclesPage onNavigate={navigate} />;
+    return (
+      <MyVehiclesPage
+        onNavigate={navigate}
+        onBookForVehicle={(vehicle) =>
+          navigate('book', '/customer/book', {
+            bookingDraft: { vehicleId: vehicle._id },
+          })
+        }
+      />
+    );
   }
 
   if (route.key === 'services') {

@@ -4,6 +4,8 @@ import {
   validateVehicleForm,
   listVehicles,
   getVehicleReminders,
+  getVehicleServiceHistory,
+  formatVehicleHistoryCsv,
   createVehicle,
   updateVehicle,
   deleteVehicle,
@@ -44,6 +46,13 @@ test('vehicleService performs CRUD calls and loads reminders with credentials', 
     if (url.endsWith('/vehicles/reminders')) {
       return Response.json({ reminders: [{ vehicleId: 'v1', urgency: 'due_soon' }] });
     }
+    if (url.endsWith('/vehicles/v1/history')) {
+      return Response.json({
+        vehicle: { _id: 'v1', year: 2022, make: 'Honda', model: 'Civic', registrationNumber: 'AB12' },
+        summary: { totalVisits: 1, completedVisits: 1, totalSpent: 55 },
+        bookings: [{ scheduledDate: '2026-12-01', timeSlot: '10:00', serviceName: 'Wash', status: 'completed', priceEstimate: 55 }],
+      });
+    }
     if (url.endsWith('/vehicles') && (!opts.method || opts.method === 'GET')) {
       return Response.json({ vehicles: [{ _id: 'v1', make: 'Honda', model: 'Civic', year: 2022, registrationNumber: 'AB12' }] });
     }
@@ -64,6 +73,12 @@ test('vehicleService performs CRUD calls and loads reminders with credentials', 
 
   const reminders = await getVehicleReminders();
   assert.equal(reminders[0].urgency, 'due_soon');
+
+  const history = await getVehicleServiceHistory('v1');
+  assert.equal(history.summary.totalSpent, 55);
+  const csv = formatVehicleHistoryCsv(history);
+  assert.ok(csv.includes('Honda Civic'));
+  assert.ok(csv.includes('55.00'));
 
   const created = await createVehicle({ make: 'Ford', model: 'Focus', year: 2021, registrationNumber: 'CD34' });
   assert.equal(created._id, 'v2');
