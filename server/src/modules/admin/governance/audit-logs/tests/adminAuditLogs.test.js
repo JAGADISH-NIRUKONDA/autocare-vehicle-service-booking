@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import AuditLog from '../models/AuditLog.js';
-import { listAuditLogs } from '../controllers/adminAuditLogController.js';
+import {
+  listAuditLogs,
+  getAuditLogById,
+  exportAuditLogsCsv,
+} from '../controllers/adminAuditLogController.js';
 import { requireAuth, requireRole } from '../../../../../middleware/authMiddleware.js';
 
 function createMockRes() {
@@ -99,6 +103,82 @@ test('listAuditLogs returns 500 when database query fails', async () => {
     await listAuditLogs({ query: {} }, res);
     assert.equal(res.statusCode, 500);
     assert.deepEqual(res.body, { message: 'Failed to load audit logs' });
+  } finally {
+    AuditLog.find = origFind;
+  }
+});
+
+test('getAuditLogById redacts sensitive metadata fields', async () => {
+  const origFindById = AuditLog.findById;
+  AuditLog.findById = () => ({
+    select: () => ({
+      lean: async () => ({
+        _id: 'log1',
+        actorId: 'admin1',
+        action: 'update_settings',
+        category: 'governance',
+        metadata: { password: 'secret', before: { fee: 10 }, after: { fee: 15 } },
+      }),
+    }),
+  });
+
+  try {
+    const res = createMockRes();
+    await getAuditLogById({ params: { id: 'log1' } }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.data.metadata.password, '[REDACTED]');
+    assert.deepEqual(res.body.data.metadata.after, { fee: 15 });
+  } finally {
+    AuditLog.findById = origFindById;
+  }
+});
+
+test('exportAuditLogsCsv escapes formula injection and sets CSV headers', async () => {
+  const origFind = AuditLog.find;
+  AuditLog.find = () => ({
+    select: () => ({
+      sort: () => ({
+        limit: () => ({
+          lean: async () => [
+            {
+              actorId: '=CMD()',
+              actorRole: 'admin',
+              actorEmail: 'admin@autocare.test',
+              action: 'approve',
+              category: 'governance',
+              targetType: 'ServiceCenter',
+              targetId: 'sc1',
+              createdAt: new Date('2026-12-17T10:00:00.000Z'),
+            },
+          ],
+        }),
+      }),
+    }),
+  });
+
+  try {
+    const headers = {};
+    const res = {
+      statusCode: 200,
+      body: '',
+      setHeader(k, v) {
+        headers[k] = v;
+      },
+      status(code) {
+        this.statusCode = code;
+        return this;
+      },
+      send(payload) {
+        this.body = payload;
+        return this;
+      },
+    };
+
+    await exportAuditLogsCsv({ query: {} }, res);
+    assert.equal(res.statusCode, 200);
+    assert.match(headers['Content-Type'], /text\/csv/);
+    assert.match(headers['Content-Disposition'], /autocare-audit-logs-/);
+    assert.ok(res.body.includes(`"'=CMD()"`));
   } finally {
     AuditLog.find = origFind;
   }
