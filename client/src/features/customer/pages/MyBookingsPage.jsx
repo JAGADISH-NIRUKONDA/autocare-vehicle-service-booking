@@ -58,10 +58,7 @@ export default function MyBookingsPage({ onBookNew, onTrackBooking, onRebook }) 
 
   useEffect(() => {
     const centerId = rescheduleTarget?.centerId?._id || rescheduleTarget?.centerId;
-    if (!centerId || !rescheduleForm.scheduledDate) {
-      setRescheduleSlots(null);
-      return;
-    }
+    if (!centerId || !rescheduleForm.scheduledDate) return undefined;
     let active = true;
     getCenterSlots(centerId, rescheduleForm.scheduledDate, rescheduleTarget?.packageId)
       .then((slots) => {
@@ -74,6 +71,22 @@ export default function MyBookingsPage({ onBookNew, onTrackBooking, onRebook }) 
       active = false;
     };
   }, [rescheduleTarget, rescheduleForm.scheduledDate]);
+
+  useEffect(() => {
+    if (!selectedBooking && !rescheduleTarget) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (rescheduleTarget) {
+          setRescheduleTarget(null);
+          setRescheduleSlots(null);
+        } else {
+          setSelectedBooking(null);
+        }
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [selectedBooking, rescheduleTarget]);
 
   const fetchBookings = useCallback(async (tab) => {
     setLoading(true);
@@ -89,8 +102,24 @@ export default function MyBookingsPage({ onBookNew, onTrackBooking, onRebook }) 
   }, []);
 
   useEffect(() => {
-    fetchBookings(activeTab);
-  }, [activeTab, fetchBookings]);
+    let active = true;
+    listBookings(activeTab)
+      .then((items) => {
+        if (active) {
+          setBookings(items);
+          setError('');
+        }
+      })
+      .catch((err) => {
+        if (active) setError(err.message || 'Failed to load bookings.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeTab]);
 
   const handleCancel = async (booking) => {
     if (!window.confirm(`Cancel booking for ${booking.serviceName}?`)) return;
