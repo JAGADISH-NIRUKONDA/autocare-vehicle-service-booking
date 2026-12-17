@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import {
   LayoutDashboard,
   Users,
-  UserCheck,
+  UserRound,
   Building2,
   MapPin,
   Wrench,
@@ -13,8 +13,8 @@ import {
   MessageSquareWarning,
   Star,
   Bell,
-  FileText,
-  BarChart3,
+  ClipboardList,
+  ChartNoAxesCombined,
   Settings,
   Car,
 } from 'lucide-react';
@@ -23,7 +23,7 @@ import '../styles/admin-tokens.css';
 const NAV_ITEMS = [
   { label: 'Overview', path: '/admin', icon: LayoutDashboard },
   { label: 'Users', path: '/admin/users', icon: Users },
-  { label: 'Customers', path: '/admin/customers', icon: UserCheck },
+  { label: 'Customers', path: '/admin/customers', icon: UserRound },
   { label: 'Service Owners', path: '/admin/service-owners', icon: Building2 },
   { label: 'Service Centers', path: '/admin/service-centers', icon: MapPin },
   { label: 'Mechanics', path: '/admin/mechanics', icon: Wrench },
@@ -34,8 +34,8 @@ const NAV_ITEMS = [
   { label: 'Complaints', path: '/admin/complaints', icon: MessageSquareWarning },
   { label: 'Reviews', path: '/admin/reviews', icon: Star },
   { label: 'Notifications', path: '/admin/notifications', icon: Bell },
-  { label: 'Audit Logs', path: '/admin/audit-logs', icon: FileText },
-  { label: 'Reports', path: '/admin/reports', icon: BarChart3 },
+  { label: 'Audit Logs', path: '/admin/audit-logs', icon: ClipboardList },
+  { label: 'Reports', path: '/admin/reports', icon: ChartNoAxesCombined },
   { label: 'Settings', path: '/admin/settings', icon: Settings },
 ];
 
@@ -108,10 +108,11 @@ function AdminSidebar({ currentPath }) {
                   }
                 >
                   <Icon
-                    className={`h-4 w-4 shrink-0 transition-colors ${
+                    strokeWidth={1.75}
+                    className={`h-4 w-4 shrink-0 transition-all duration-150 group-hover:scale-110 ${
                       active
                         ? 'text-white'
-                        : 'text-slate-400 group-hover:text-white'
+                        : 'text-slate-300 group-hover:text-white'
                     }`}
                     aria-hidden="true"
                   />
