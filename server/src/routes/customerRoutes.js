@@ -6,6 +6,7 @@ import {
   createVehicle,
   updateVehicle,
   deleteVehicle,
+  getVehicleReminders,
 } from '../controllers/customerVehicleController.js';
 import { searchServiceCenters } from '../controllers/customerDiscoveryController.js';
 import { getServiceDetail } from '../controllers/customerServiceDetailController.js';
@@ -38,6 +39,7 @@ router.get('/profile', getProfile);
 router.patch('/profile', updateProfile);
 
 router.get('/vehicles', listVehicles);
+router.get('/vehicles/reminders', getVehicleReminders);
 router.post('/vehicles', createVehicle);
 router.patch('/vehicles/:id', updateVehicle);
 router.delete('/vehicles/:id', deleteVehicle);

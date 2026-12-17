@@ -9,6 +9,8 @@ export function validateVehicleForm(values) {
   const yearNum = Number(values.year);
   const registrationNumber = String(values.registrationNumber || '').trim().toUpperCase();
   const photoUrl = String(values.photoUrl || '').trim();
+  const mileage = values.mileage === '' || values.mileage === undefined ? 0 : Number(values.mileage);
+  const nextServiceDueDate = String(values.nextServiceDueDate || '').trim();
 
   if (!make) errors.make = 'Make is required.';
   if (!model) errors.model = 'Model is required.';
@@ -19,17 +21,25 @@ export function validateVehicleForm(values) {
   if (photoUrl && !/^https?:\/\/.+/i.test(photoUrl)) {
     errors.photoUrl = 'Photo URL must start with http:// or https://.';
   }
+  if (!Number.isFinite(mileage) || mileage < 0) {
+    errors.mileage = 'Mileage must be 0 or greater.';
+  }
 
   return {
     isValid: Object.keys(errors).length === 0,
     errors,
-    payload: { make, model, year: yearNum, registrationNumber, photoUrl },
+    payload: { make, model, year: yearNum, registrationNumber, photoUrl, mileage, nextServiceDueDate },
   };
 }
 
 export const listVehicles = async () => {
   const data = await apiRequest('/api/customer/vehicles');
   return data.vehicles || [];
+};
+
+export const getVehicleReminders = async () => {
+  const data = await apiRequest('/api/customer/vehicles/reminders');
+  return data.reminders || [];
 };
 
 export const createVehicle = async (payload) => {
