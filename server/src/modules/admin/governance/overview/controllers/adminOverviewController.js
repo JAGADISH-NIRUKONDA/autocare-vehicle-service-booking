@@ -73,6 +73,7 @@ export const getPlatformOverview = async (req, res) => {
       pendingServiceCenterApprovals,
       totalBookings,
       revenueAgg,
+      revenueSeriesAgg,
     ] = await Promise.all([
       CustomerProfile.countDocuments(),
       ServiceCenter.countDocuments(),
@@ -99,6 +100,31 @@ export const getPlatformOverview = async (req, res) => {
           },
         },
       ]),
+      Booking.aggregate([
+        { $match: revenueMatch },
+        {
+          $group: {
+            _id: {
+              $dateToString: { format: '%Y-%m-%d', date: '$createdAt' },
+            },
+            revenue: {
+              $sum: {
+                $max: [
+                  0,
+                  {
+                    $subtract: [
+                      { $ifNull: ['$priceEstimate', 0] },
+                      { $ifNull: ['$discountAmount', 0] },
+                    ],
+                  },
+                ],
+              },
+            },
+          },
+        },
+        { $sort: { _id: 1 } },
+        { $project: { _id: 0, date: '$_id', revenue: 1 } },
+      ]),
     ]);
 
     const totalRevenue = revenueAgg[0]?.totalRevenue ?? 0;
@@ -111,9 +137,10 @@ export const getPlatformOverview = async (req, res) => {
         totalBookings,
         totalRevenue,
       },
+      revenueSeries: revenueSeriesAgg,
       scope: {
         lifetime: ['totalUsers', 'totalServiceCenters', 'pendingServiceCenterApprovals'],
-        period: ['totalBookings', 'totalRevenue'],
+        period: ['totalBookings', 'totalRevenue', 'revenueSeries'],
       },
       dateRange: range,
     });
