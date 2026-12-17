@@ -30,3 +30,22 @@ export async function listNotifications() {
   const data = await apiRequest('/api/customer/notifications');
   return data.notifications || [];
 }
+
+export function computeCustomerOverviewStats({ bookings = [], vehicles = [] } = {}) {
+  let upcomingCount = 0;
+  let completedCount = 0;
+  let totalSpent = 0;
+
+  for (const b of bookings) {
+    if (['pending', 'confirmed', 'in_progress'].includes(b.status)) upcomingCount += 1;
+    if (b.status === 'completed') completedCount += 1;
+    if (b.status !== 'cancelled') totalSpent += Number(b.priceEstimate || 0);
+  }
+
+  return {
+    upcomingCount,
+    completedCount,
+    vehicleCount: vehicles.length,
+    totalSpent: Math.round(totalSpent * 100) / 100,
+  };
+}

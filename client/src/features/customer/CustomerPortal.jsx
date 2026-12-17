@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import CustomerLayout from './layouts/CustomerLayout.jsx';
 import OverviewPage from './pages/OverviewPage.jsx';
 import MyVehiclesPage from './pages/MyVehiclesPage.jsx';
@@ -36,6 +36,13 @@ export default function CustomerPortal() {
   const [route, setRoute] = useState(() =>
     parseLocation(typeof window !== 'undefined' ? window.location.pathname : '/customer')
   );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const handlePopState = () => setRoute(parseLocation(window.location.pathname));
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   const navigate = (key, href, extra = {}) => {
     setRoute({

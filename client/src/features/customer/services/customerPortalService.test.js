@@ -6,6 +6,7 @@ import {
   listReviews,
   submitReview,
   listNotifications,
+  computeCustomerOverviewStats,
 } from './customerPortalService.js';
 
 test('customerPortalService calls profile, reviews, and notifications endpoints with credentials', async (t) => {
@@ -34,4 +35,19 @@ test('customerPortalService calls profile, reviews, and notifications endpoints 
   assert.equal((await listReviews()).length, 1);
   assert.equal((await submitReview({ bookingId: 'b1', rating: 5, comment: 'Great!' }))._id, 'r2');
   assert.equal((await listNotifications()).length, 1);
+
+  const stats = computeCustomerOverviewStats({
+    vehicles: [{ _id: 'v1' }, { _id: 'v2' }],
+    bookings: [
+      { status: 'confirmed', priceEstimate: 50 },
+      { status: 'completed', priceEstimate: 80 },
+      { status: 'cancelled', priceEstimate: 40 },
+    ],
+  });
+  assert.deepEqual(stats, {
+    upcomingCount: 1,
+    completedCount: 1,
+    vehicleCount: 2,
+    totalSpent: 130,
+  });
 });
