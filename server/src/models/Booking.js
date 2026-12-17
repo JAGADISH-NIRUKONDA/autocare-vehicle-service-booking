@@ -30,6 +30,8 @@ const bookingSchema = new mongoose.Schema(
     packageId: { type: String, trim: true, default: '' },
     serviceName: { type: String, required: true, trim: true, maxlength: 120 },
     priceEstimate: { type: Number, min: 0, default: 0 },
+    promoCode: { type: String, trim: true, uppercase: true, default: '' },
+    discountAmount: { type: Number, min: 0, default: 0 },
     scheduledDate: { type: String, required: true, trim: true },
     timeSlot: { type: String, required: true, trim: true },
     notes: { type: String, trim: true, default: '', maxlength: 400 },

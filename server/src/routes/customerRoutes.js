@@ -21,6 +21,7 @@ import {
   listOwnReviews,
   listNotifications,
 } from '../controllers/customerReviewController.js';
+import { listActiveOffers, validatePromoCode } from '../controllers/customerOfferController.js';
 
 const router = express.Router();
 
@@ -48,5 +49,8 @@ router.get('/payments/:bookingId/receipt', getReceipt);
 router.get('/reviews', listOwnReviews);
 router.post('/reviews', createReview);
 router.get('/notifications', listNotifications);
+
+router.get('/offers', listActiveOffers);
+router.post('/offers/validate', validatePromoCode);
 
 export default router;

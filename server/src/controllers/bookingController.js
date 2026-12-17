@@ -2,6 +2,8 @@ import Booking, { ACTIVE_SLOT_STATUSES } from '../models/Booking.js';
 import Vehicle from '../models/Vehicle.js';
 import ServiceCenter from '../models/ServiceCenter.js';
 import ServicePackage from '../models/ServicePackage.js';
+import Campaign from '../modules/admin/customer-experience/models/Campaign.js';
+import { computePromoDiscount, isOfferActive } from './customerOfferController.js';
 
 const getTodayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -10,6 +12,7 @@ export const createBookingController = ({
   VehicleModel = Vehicle,
   CenterModel = ServiceCenter,
   PackageModel = ServicePackage,
+  CampaignModel = Campaign,
 } = {}) => ({
   createBooking: async (req, res) => {
     try {
@@ -88,13 +91,28 @@ export const createBookingController = ({
         });
       }
 
+      // 5. Optional authoritative promo discount calculation
+      const requestedPromo = String(body.promoCode || '').trim().toUpperCase();
+      let appliedPromo = '';
+      let discountAmount = 0;
+      if (requestedPromo && typeof CampaignModel?.findOne === 'function') {
+        const campaign = await CampaignModel.findOne({ promoCode: requestedPromo, status: 'active' }).lean();
+        if (isOfferActive(campaign)) {
+          appliedPromo = campaign.promoCode;
+          discountAmount = computePromoDiscount(campaign, priceEstimate);
+        }
+      }
+      const finalPrice = Math.max(0, Math.round((priceEstimate - discountAmount) * 100) / 100);
+
       const booking = await BookingModel.create({
         customerId: req.customerId,
         vehicleId: vehicle._id,
         centerId: center._id,
         packageId: String(packageId),
         serviceName,
-        priceEstimate,
+        priceEstimate: finalPrice,
+        promoCode: appliedPromo,
+        discountAmount,
         scheduledDate: dateStr,
         timeSlot: slotStr,
         notes: String(notes || '').trim().slice(0, 400),

@@ -16,6 +16,7 @@ import {
   getCustomerProfile,
   listNotifications,
 } from '../services/customerPortalService.js';
+import { listActiveOffers } from '../services/offerService.js';
 
 export default function OverviewPage({ onNavigate }) {
   const prefersReduced = useReducedMotion();
@@ -23,6 +24,7 @@ export default function OverviewPage({ onNavigate }) {
   const [vehicles, setVehicles] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [notifications, setNotifications] = useState([]);
+  const [offers, setOffers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -30,16 +32,18 @@ export default function OverviewPage({ onNavigate }) {
     setLoading(true);
     setError('');
     try {
-      const [prof, vehs, bks, notifs] = await Promise.all([
+      const [prof, vehs, bks, notifs, offerList] = await Promise.all([
         getCustomerProfile(),
         listVehicles(),
         listBookings('all'),
         listNotifications(),
+        listActiveOffers().catch(() => []),
       ]);
       setProfile(prof);
       setVehicles(vehs);
       setBookings(bks);
       setNotifications(notifs);
+      setOffers(offerList);
     } catch (err) {
       setError(err.message || 'Unable to load dashboard overview.');
     } finally {
@@ -195,6 +199,28 @@ export default function OverviewPage({ onNavigate }) {
               </div>
             </div>
           </div>
+
+          {/* Active Offers Banner */}
+          {offers.length > 0 && (
+            <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#1769D2]">
+                  Active Promo Offer
+                </p>
+                <p className="text-sm font-semibold text-[#10233F]">
+                  {offers[0].title} — Use code{' '}
+                  <span className="font-mono text-[#1769D2]">{offers[0].promoCode}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('book', '/customer/book')}
+                className="rounded-xl bg-[#1769D2] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1357b0]"
+              >
+                Book With Offer
+              </button>
+            </div>
+          )}
 
           {/* Notifications & Recent Activity */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
