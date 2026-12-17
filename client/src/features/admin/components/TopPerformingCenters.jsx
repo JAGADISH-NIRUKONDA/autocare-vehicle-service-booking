@@ -51,6 +51,7 @@ const DEMO_CENTERS = [
 ];
 
 function TopPerformingCenters({
+  data,
   centers,
   loading = false,
   error = '',
@@ -60,8 +61,9 @@ function TopPerformingCenters({
 }) {
   const [sortBy, setSortBy] = useState('bookings');
   const shouldReduceMotion = useReducedMotion();
-  const isDemo = !centers;
-  const source = centers || DEMO_CENTERS;
+  const providedData = data ?? centers;
+  const isDemo = !providedData;
+  const source = providedData || DEMO_CENTERS;
 
   const rankedCenters = useMemo(() => {
     const sorted = [...source].sort((a, b) => {
