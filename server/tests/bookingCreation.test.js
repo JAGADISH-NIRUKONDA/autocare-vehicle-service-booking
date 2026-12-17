@@ -139,4 +139,43 @@ test('createBooking enforces vehicle ownership, center approval, slot conflicts,
   assert.equal(resOk.body.booking.status, 'pending');
   assert.equal(resOk.body.booking.priceEstimate, 60);
   assert.equal(resOk.body.booking.statusHistory.length, 1);
+
+  // 5. pickup_dropoff without address -> 400
+  const missingAddrRes = mockRes();
+  await ctrl.createBooking(
+    {
+      customerId: 'cust-1',
+      body: {
+        vehicleId: 'v1',
+        centerId: 'c1',
+        packageId: 'p1',
+        scheduledDate: '2027-01-16',
+        timeSlot: '09:00',
+        serviceMode: 'pickup_dropoff',
+      },
+    },
+    missingAddrRes
+  );
+  assert.equal(missingAddrRes.statusCode, 400);
+
+  // 6. pickup_dropoff with valid address -> 201
+  const pickupOk = mockRes();
+  await ctrl.createBooking(
+    {
+      customerId: 'cust-1',
+      body: {
+        vehicleId: 'v1',
+        centerId: 'c1',
+        packageId: 'p1',
+        scheduledDate: '2027-01-16',
+        timeSlot: '09:00',
+        serviceMode: 'pickup_dropoff',
+        pickupAddress: { label: 'Home', line1: '12 Main St', city: 'Austin' },
+      },
+    },
+    pickupOk
+  );
+  assert.equal(pickupOk.statusCode, 201);
+  assert.equal(pickupOk.body.booking.serviceMode, 'pickup_dropoff');
+  assert.equal(pickupOk.body.booking.pickupAddress.line1, '12 Main St');
 });

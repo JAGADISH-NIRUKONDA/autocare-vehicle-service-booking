@@ -17,6 +17,7 @@ import { searchServiceCenters } from '../services/discoveryService.js';
 import { getServiceDetail, formatDuration, formatPrice } from '../services/serviceDetailService.js';
 import { createBooking } from '../services/bookingService.js';
 import { listActiveOffers, validatePromoCode } from '../services/offerService.js';
+import { getCustomerProfile } from '../services/customerPortalService.js';
 import {
   BOOKING_STEPS,
   DEFAULT_TIME_SLOTS,
@@ -38,6 +39,7 @@ export default function BookAppointmentPage({ initialDraft, onGoToVehicles, onSu
   const [submitError, setSubmitError] = useState('');
   const [submittedConfirmation, setSubmittedConfirmation] = useState(null);
   const [offers, setOffers] = useState([]);
+  const [savedAddresses, setSavedAddresses] = useState([]);
   const [promoInput, setPromoInput] = useState('');
   const [appliedPromo, setAppliedPromo] = useState(null);
   const [promoError, setPromoError] = useState('');
@@ -51,6 +53,8 @@ export default function BookAppointmentPage({ initialDraft, onGoToVehicles, onSu
     priceEstimate: initialDraft?.pkg?.priceEstimate ?? initialDraft?.priceEstimate ?? 0,
     scheduledDate: getTodayIsoDate(),
     timeSlot: '',
+    serviceMode: 'drop_off',
+    pickupAddress: { label: 'Pickup', line1: '', city: '', state: '', postalCode: '' },
     notes: '',
   }));
 
@@ -58,14 +62,30 @@ export default function BookAppointmentPage({ initialDraft, onGoToVehicles, onSu
     setLoadingInit(true);
     setLoadError('');
     try {
-      const [vehicleList, centerList, offerList] = await Promise.all([
+      const [vehicleList, centerList, offerList, profile] = await Promise.all([
         listVehicles(),
         searchServiceCenters({ availableOnly: true }),
         listActiveOffers().catch(() => []),
+        getCustomerProfile().catch(() => null),
       ]);
       setVehicles(vehicleList);
       setCenters(centerList);
       setOffers(offerList);
+      const addrs = Array.isArray(profile?.addresses) ? profile.addresses : [];
+      setSavedAddresses(addrs);
+      if (addrs.length > 0) {
+        const def = addrs.find((a) => a.isDefault) || addrs[0];
+        setDraft((prev) => ({
+          ...prev,
+          pickupAddress: {
+            label: def.label || 'Home',
+            line1: def.line1 || '',
+            city: def.city || '',
+            state: def.state || '',
+            postalCode: def.postalCode || '',
+          },
+        }));
+      }
       if (vehicleList.length === 1) {
         setDraft((prev) => ({ ...prev, vehicleId: prev.vehicleId || vehicleList[0]._id }));
       }
@@ -457,6 +477,93 @@ export default function BookAppointmentPage({ initialDraft, onGoToVehicles, onSu
                     {errors.timeSlot && <p className="mt-1 text-xs text-rose-600">{errors.timeSlot}</p>}
                   </div>
 
+                  {/* Service Mode & Saved Pickup Address */}
+                  <div className="space-y-3 pt-1">
+                    <p className="text-sm font-medium text-[#10233F]">Service Handoff Mode</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {[
+                        ['drop_off', 'Self Drop-Off', 'Bring your vehicle directly to the service center'],
+                        ['pickup_dropoff', 'Pickup & Drop-Off', 'Valet pickup from your saved or entered address'],
+                      ].map(([mode, title, desc]) => (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() => {
+                            setDraft((p) => ({ ...p, serviceMode: mode }));
+                            setErrors((e) => ({ ...e, pickupAddress: '' }));
+                          }}
+                          className={`text-left rounded-xl p-3.5 border transition-all ${
+                            draft.serviceMode === mode
+                              ? 'border-[#1769D2] bg-blue-50/50 ring-2 ring-[#1769D2]/20'
+                              : 'border-slate-200 hover:border-slate-300'
+                          }`}
+                        >
+                          <p className="text-sm font-semibold text-[#10233F]">{title}</p>
+                          <p className="text-xs text-slate-500 mt-0.5">{desc}</p>
+                        </button>
+                      ))}
+                    </div>
+
+                    {draft.serviceMode === 'pickup_dropoff' && (
+                      <div className="rounded-xl border border-slate-200 bg-[#F4F8FD] p-4 space-y-3">
+                        {savedAddresses.length > 0 && (
+                          <div className="flex flex-wrap gap-2">
+                            {savedAddresses.map((addr, idx) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() =>
+                                  setDraft((p) => ({
+                                    ...p,
+                                    pickupAddress: {
+                                      label: addr.label || 'Saved',
+                                      line1: addr.line1 || '',
+                                      city: addr.city || '',
+                                      state: addr.state || '',
+                                      postalCode: addr.postalCode || '',
+                                    },
+                                  }))
+                                }
+                                className="rounded-full bg-white border border-blue-200 px-3 py-1 text-xs font-semibold text-[#1769D2] hover:bg-blue-50"
+                              >
+                                {addr.label}: {addr.line1}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <input
+                            type="text"
+                            placeholder="Street Address *"
+                            value={draft.pickupAddress?.line1 || ''}
+                            onChange={(e) =>
+                              setDraft((p) => ({
+                                ...p,
+                                pickupAddress: { ...p.pickupAddress, line1: e.target.value },
+                              }))
+                            }
+                            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                          />
+                          <input
+                            type="text"
+                            placeholder="City *"
+                            value={draft.pickupAddress?.city || ''}
+                            onChange={(e) =>
+                              setDraft((p) => ({
+                                ...p,
+                                pickupAddress: { ...p.pickupAddress, city: e.target.value },
+                              }))
+                            }
+                            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                          />
+                        </div>
+                        {errors.pickupAddress && (
+                          <p className="text-xs text-rose-600">{errors.pickupAddress}</p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
                   <div>
                     <label htmlFor="bk-notes" className="block text-sm font-medium text-[#10233F] mb-1">
                       Notes for Mechanic <span className="text-slate-400 font-normal">(optional)</span>
@@ -535,6 +642,14 @@ export default function BookAppointmentPage({ initialDraft, onGoToVehicles, onSu
                       <dt className="text-slate-500">Date &amp; Time</dt>
                       <dd className="font-semibold text-[#10233F] text-right">
                         {draft.scheduledDate} at {draft.timeSlot}
+                      </dd>
+                    </div>
+                    <div className="py-3 flex justify-between gap-4">
+                      <dt className="text-slate-500">Handoff Mode</dt>
+                      <dd className="font-semibold text-[#10233F] text-right">
+                        {draft.serviceMode === 'pickup_dropoff'
+                          ? `Pickup & Drop-off (${draft.pickupAddress?.line1}, ${draft.pickupAddress?.city})`
+                          : 'Self Drop-Off'}
                       </dd>
                     </div>
                     {draft.notes && (
