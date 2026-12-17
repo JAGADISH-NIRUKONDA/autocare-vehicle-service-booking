@@ -2,6 +2,7 @@ import AdminLayout from '../layouts/AdminLayout.jsx';
 import CustomerManagementPage from './pages/CustomerManagementPage.jsx';
 import CustomerSupportPage from './pages/CustomerSupportPage.jsx';
 import ComplaintsManagementPage from './pages/ComplaintsManagementPage.jsx';
+import ReviewsManagementPage from './pages/ReviewsManagementPage.jsx';
 
 const resolveSection = (pathname) => {
   if (pathname.startsWith('/admin/support-tickets')) return 'support-tickets';
@@ -38,6 +39,8 @@ export default function CustomerExperienceRouter() {
         <CustomerSupportPage />
       ) : section === 'complaints' ? (
         <ComplaintsManagementPage />
+      ) : section === 'reviews' ? (
+        <ReviewsManagementPage />
       ) : (
         <CustomerManagementPage />
       )}
