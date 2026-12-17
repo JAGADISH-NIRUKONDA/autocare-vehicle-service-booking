@@ -8,6 +8,7 @@ import adminCustomerRoutes from './modules/admin/customer-experience/routes/admi
 import adminSupportTicketRoutes from './modules/admin/customer-experience/routes/adminSupportTicketRoutes.js';
 import adminComplaintRoutes from './modules/admin/customer-experience/routes/adminComplaintRoutes.js';
 import adminReviewRoutes from './modules/admin/customer-experience/routes/adminReviewRoutes.js';
+import adminNotificationRoutes from './modules/admin/customer-experience/routes/adminNotificationRoutes.js';
 
 const app = express();
 
@@ -27,5 +28,6 @@ app.use('/api/admin/customers', adminCustomerRoutes);
 app.use('/api/admin/support-tickets', adminSupportTicketRoutes);
 app.use('/api/admin/complaints', adminComplaintRoutes);
 app.use('/api/admin/reviews', adminReviewRoutes);
+app.use('/api/admin/notifications', adminNotificationRoutes);
 
 export default app;
